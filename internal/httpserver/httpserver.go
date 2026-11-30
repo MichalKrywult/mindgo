@@ -3,7 +3,9 @@ package httpserver
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"time"
 
 	"github.com/MichalKrywult/mindgo/internal/domain"
 )
@@ -14,6 +16,7 @@ type HTTPServer struct {
 
 type entryProvider interface {
 	GetEntries() []domain.MoodEntry
+	AddEntry(domain.MoodEntry) error
 }
 
 func NewHTTPServer(provider entryProvider) *HTTPServer {
@@ -31,8 +34,16 @@ func (server *HTTPServer) routes() *http.ServeMux {
 
 	mux.HandleFunc("GET /{$}", server.greetUser)
 	mux.HandleFunc("GET /api/entries", server.getEntries)
+	mux.HandleFunc("POST /api/entries", server.createEntry)
 
 	return mux
+}
+
+type createEntryRequest struct {
+	Mood *int     `json:"mood"` // pointer so it can be compared to nil
+	Note string   `json:"note"`
+	Tags []string `json:"tags"`
+	Date string   `json:"date"`
 }
 
 func (server *HTTPServer) greetUser(w http.ResponseWriter, r *http.Request) {
@@ -40,6 +51,56 @@ func (server *HTTPServer) greetUser(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 
 	fmt.Fprintln(w, "Hello from Mindgo!")
+}
+
+func (server *HTTPServer) createEntry(w http.ResponseWriter, r *http.Request) {
+	var request createEntryRequest
+
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+
+	err := decoder.Decode(&request)
+	if err != nil {
+		http.Error(w, "invalid request", http.StatusBadRequest)
+		return
+	}
+
+	var extra any
+	err = decoder.Decode(&extra)
+	if err != io.EOF { // second decoding checks whether request was not valid (was there any garbage?)
+		http.Error(w, "invalid request", http.StatusBadRequest)
+		return
+	}
+
+	if request.Mood == nil {
+		http.Error(w, "mood value is obligatory", http.StatusBadRequest)
+		return
+	}
+
+	var date time.Time
+	if request.Date == "" {
+		date = time.Now()
+	} else {
+		date, err = time.Parse("2006-01-02 15:04", request.Date)
+		if err != nil {
+			http.Error(w, "Invalid date", http.StatusBadRequest)
+			return
+		}
+	}
+
+	entry, err := domain.NewMoodEntry(*request.Mood, date, request.Note, request.Tags)
+	if err != nil {
+		http.Error(w, "something went wrong", http.StatusBadRequest)
+		return
+	}
+
+	err = server.provider.AddEntry(entry)
+	if err != nil {
+		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusCreated)
 }
 
 func (server *HTTPServer) getEntries(w http.ResponseWriter, r *http.Request) {
