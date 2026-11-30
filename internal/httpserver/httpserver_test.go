@@ -190,6 +190,21 @@ func TestCreateEntry(t *testing.T) {
 			body:         `invalid json`,
 			expectedCode: http.StatusBadRequest,
 		},
+		{
+			name:         "invalid date format",
+			body:         `{"mood": 5, "date": "27-11-2026"}`,
+			expectedCode: http.StatusBadRequest,
+		},
+		{
+			name:         "missing mood",
+			body:         `{"date": "2026-11-27 14:30"}`,
+			expectedCode: http.StatusBadRequest,
+		},
+		{
+			name:         "mood out of range",
+			body:         `{"mood": 9999,"date": "2026-11-27 14:30"}`,
+			expectedCode: http.StatusBadRequest,
+		},
 	}
 
 	for _, tt := range tests {
