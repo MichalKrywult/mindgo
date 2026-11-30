@@ -2,6 +2,7 @@ package httpserver
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -14,6 +15,7 @@ import (
 
 type mockProvider struct {
 	entries []domain.MoodEntry
+	addErr  error
 }
 
 func (m mockProvider) GetEntries() []domain.MoodEntry {
@@ -21,6 +23,10 @@ func (m mockProvider) GetEntries() []domain.MoodEntry {
 }
 
 func (m *mockProvider) AddEntry(addEntry domain.MoodEntry) error {
+	if m.addErr != nil {
+		return m.addErr
+	}
+
 	m.entries = append(m.entries, addEntry)
 	return nil
 }
@@ -165,15 +171,17 @@ func TestGetEntries(t *testing.T) {
 	}
 }
 func TestCreateEntry(t *testing.T) {
-
 	date, err := time.Parse("2006-01-02 15:04", "2026-11-27 14:30")
 	if err != nil {
 		t.Fatal("error preparing date")
 	}
 
+	expectedAddErr := errors.New("failed to add entry")
+
 	tests := []struct {
 		name            string
 		body            string
+		addErr          error
 		expectedCode    int
 		expectedEntries []domain.MoodEntry
 	}{
@@ -181,9 +189,7 @@ func TestCreateEntry(t *testing.T) {
 			name:            "successful entry creation",
 			body:            `{"mood": 5, "date": "2026-11-27 14:30"}`,
 			expectedEntries: []domain.MoodEntry{{Mood: 5, Date: date, Tags: []string{}}},
-			// adding tags assertion is necessary -> reflect.DeepEqual
-			// distinguishes nil and empty Tags list
-			expectedCode: http.StatusCreated,
+			expectedCode:    http.StatusCreated,
 		},
 		{
 			name:         "invalid request body",
@@ -205,11 +211,17 @@ func TestCreateEntry(t *testing.T) {
 			body:         `{"mood": 9999,"date": "2026-11-27 14:30"}`,
 			expectedCode: http.StatusBadRequest,
 		},
+		{
+			name:         "provider error",
+			body:         `{"mood": 5, "date": "2026-11-27 14:30"}`,
+			addErr:       expectedAddErr,
+			expectedCode: http.StatusInternalServerError,
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mock := &mockProvider{}
+			mock := &mockProvider{addErr: tt.addErr}
 			server := NewHTTPServer(mock)
 
 			req, err := http.NewRequest(http.MethodPost, "/api/entries", strings.NewReader(tt.body))
@@ -231,8 +243,6 @@ func TestCreateEntry(t *testing.T) {
 			if !reflect.DeepEqual(mock.entries, tt.expectedEntries) {
 				t.Errorf("expected entries %v, got %v", tt.expectedEntries, mock.entries)
 			}
-			t.Logf("expected: %#v", tt.expectedEntries)
-			t.Logf("got:      %#v", mock.entries)
 		})
 	}
 }
