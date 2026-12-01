@@ -3,6 +3,7 @@ package tracker
 import (
 	"errors"
 	"fmt"
+	"sync"
 
 	"github.com/MichalKrywult/mindgo/internal/domain"
 	"github.com/MichalKrywult/mindgo/internal/storage"
@@ -26,6 +27,7 @@ type MoodTracker struct {
 	entries []domain.MoodEntry
 	entryID int
 	storage.Storage
+	mu sync.Mutex
 }
 
 type backupMoodTracker struct {
@@ -113,6 +115,8 @@ func (tracker *MoodTracker) GetEntries() []domain.MoodEntry {
 }
 
 func (tracker *MoodTracker) AddEntry(entry domain.MoodEntry) error {
+	tracker.mu.Lock()
+	defer tracker.mu.Unlock()
 
 	backup := tracker.createTrackerBackup()
 
