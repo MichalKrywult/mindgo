@@ -52,11 +52,11 @@ func TestConcurrentAddEntry(t *testing.T) {
 	entries := tracker.GetEntries()
 
 	if len(entries) != goroutines {
-		t.Errorf("expected %d entries, got %d", goroutines, len(tracker.entries))
+		t.Errorf("expected %d entries, got %d", goroutines, len(entries))
 	}
 
 	seenIDs := make(map[int]bool)
-	
+
     for _, entry := range entries {
         // Check ID range
         if entry.ID < 1 || entry.ID > goroutines {
