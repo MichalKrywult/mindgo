@@ -15,6 +15,13 @@ func (tracker *MoodTracker) save() error {
 	return nil
 }
 
+// MoodTracker manages mood entries and their persistence
+//
+// Synchronization:
+// Exported methods accessing shared state are responsible for acquiring
+// and releasing the mutex.
+// Internal helper methods accessing shared state assume that
+// the appropriate lock is already held by the caller (exported func)
 type MoodTracker struct {
 	entries []domain.MoodEntry
 	entryID int
