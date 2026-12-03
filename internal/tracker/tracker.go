@@ -3,6 +3,7 @@ package tracker
 import (
 	"errors"
 	"fmt"
+	"sync"
 
 	"github.com/MichalKrywult/mindgo/internal/domain"
 	"github.com/MichalKrywult/mindgo/internal/storage"
@@ -15,10 +16,18 @@ func (tracker *MoodTracker) save() error {
 	return nil
 }
 
+// MoodTracker manages mood entries and their persistence
+//
+// Synchronization:
+// Exported methods accessing shared state are responsible for acquiring
+// and releasing the mutex.
+// Internal helper methods accessing shared state assume that
+// the appropriate lock is already held by the caller (exported func)
 type MoodTracker struct {
 	entries []domain.MoodEntry
 	entryID int
 	storage.Storage
+	mu sync.Mutex
 }
 
 type backupMoodTracker struct {
@@ -93,6 +102,9 @@ func (tracker *MoodTracker) findIndexByID(ID int) (int, error) {
 }
 
 func (tracker *MoodTracker) GetEntries() []domain.MoodEntry {
+	tracker.mu.Lock()
+	defer tracker.mu.Unlock()
+
 	entries := make([]domain.MoodEntry, len(tracker.entries))
 	copy(entries, tracker.entries)
 
@@ -106,6 +118,8 @@ func (tracker *MoodTracker) GetEntries() []domain.MoodEntry {
 }
 
 func (tracker *MoodTracker) AddEntry(entry domain.MoodEntry) error {
+	tracker.mu.Lock()
+	defer tracker.mu.Unlock()
 
 	backup := tracker.createTrackerBackup()
 
