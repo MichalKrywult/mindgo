@@ -102,6 +102,9 @@ func (tracker *MoodTracker) findIndexByID(ID int) (int, error) {
 }
 
 func (tracker *MoodTracker) GetEntries() []domain.MoodEntry {
+	tracker.mu.Lock()
+	defer tracker.mu.Unlock()
+
 	entries := make([]domain.MoodEntry, len(tracker.entries))
 	copy(entries, tracker.entries)
 
