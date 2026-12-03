@@ -114,7 +114,7 @@ func TestConcurrentAddAndGetEntries(t *testing.T) {
 			entries := tracker.GetEntries()
 			seenIDs := make(map[int]bool)
 
-			if len(entries) > iterations{
+			if len(entries) > iterations {
 				t.Errorf("too many entries, got %d while the max value is: %d", len(entries), iterations)
 			}
 
