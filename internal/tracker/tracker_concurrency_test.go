@@ -270,96 +270,95 @@ func TestConcurrentEditEntry(t *testing.T) {
 	}
 }
 
-
 func TestConcurrentEditEntryAndGetEntries(t *testing.T) {
-    tracker, err := NewMoodTracker(&storage.MockStorage{})
-    if err != nil {
-        t.Fatalf("failed to create tracker: %v", err)
-    }
+	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	if err != nil {
+		t.Fatalf("failed to create tracker: %v", err)
+	}
 
-    const iterations = 100
+	const iterations = 100
 
-    for i := 0; i < iterations; i++ {
-        entry := domain.MoodEntry{
-            Mood: 1,
-            Date: time.Now(),
-            Note: fmt.Sprintf("Original %d", i),
-            Tags: []string{"original"},
-        }
+	for i := 0; i < iterations; i++ {
+		entry := domain.MoodEntry{
+			Mood: 1,
+			Date: time.Now(),
+			Note: fmt.Sprintf("Original %d", i),
+			Tags: []string{"original"},
+		}
 
-        if err := tracker.AddEntry(entry); err != nil {
-            t.Fatalf("failed to add entry: %v", err)
-        }
-    }
+		if err := tracker.AddEntry(entry); err != nil {
+			t.Fatalf("failed to add entry: %v", err)
+		}
+	}
 
-    var wg sync.WaitGroup
+	var wg sync.WaitGroup
 
-    for i := 0; i < iterations; i++ {
-        wg.Add(2)
+	for i := 0; i < iterations; i++ {
+		wg.Add(2)
 
-        go func(i int) {
-            defer wg.Done()
+		go func(i int) {
+			defer wg.Done()
 
-            newEntry := domain.MoodEntry{
-                Mood: 10,
-                Date: time.Now(),
-                Note: fmt.Sprintf("Edited %d", i),
-                Tags: []string{"edited"},
-            }
+			newEntry := domain.MoodEntry{
+				Mood: 10,
+				Date: time.Now(),
+				Note: fmt.Sprintf("Edited %d", i),
+				Tags: []string{"edited"},
+			}
 
-            if err := tracker.EditEntryByID(i+1, newEntry); err != nil {
-                t.Errorf("failed to edit entry %d: %v", i+1, err)
-            }
-        }(i)
+			if err := tracker.EditEntryByID(i+1, newEntry); err != nil {
+				t.Errorf("failed to edit entry %d: %v", i+1, err)
+			}
+		}(i)
 
-        go func() {
-            defer wg.Done()
+		go func() {
+			defer wg.Done()
 
-            entries := tracker.GetEntries()
+			entries := tracker.GetEntries()
 
-            for _, entry := range entries {
-                original := fmt.Sprintf("Original %d", entry.ID-1)
-                edited := fmt.Sprintf("Edited %d", entry.ID-1)
+			for _, entry := range entries {
+				original := fmt.Sprintf("Original %d", entry.ID-1)
+				edited := fmt.Sprintf("Edited %d", entry.ID-1)
 
-                isOriginal := entry.Mood == 1 &&
-                    entry.Note == original &&
-                    len(entry.Tags) == 1 &&
-                    entry.Tags[0] == "original"
+				isOriginal := entry.Mood == 1 &&
+					entry.Note == original &&
+					len(entry.Tags) == 1 &&
+					entry.Tags[0] == "original"
 
-                isEdited := entry.Mood == 10 &&
-                    entry.Note == edited &&
-                    len(entry.Tags) == 1 &&
-                    entry.Tags[0] == "edited"
+				isEdited := entry.Mood == 10 &&
+					entry.Note == edited &&
+					len(entry.Tags) == 1 &&
+					entry.Tags[0] == "edited"
 
-                if !isOriginal && !isEdited {
-                    t.Errorf(
-                        "entry %d has inconsistent state: %+v",
-                        entry.ID,
-                        entry,
-                    )
-                }
-            }
-        }()
-    }
+				if !isOriginal && !isEdited {
+					t.Errorf(
+						"entry %d has inconsistent state: %+v",
+						entry.ID,
+						entry,
+					)
+				}
+			}
+		}()
+	}
 
-    wg.Wait()
+	wg.Wait()
 
-    entries := tracker.GetEntries()
+	entries := tracker.GetEntries()
 
-    if len(entries) != iterations {
-        t.Fatalf("expected %d entries, got %d", iterations, len(entries))
-    }
+	if len(entries) != iterations {
+		t.Fatalf("expected %d entries, got %d", iterations, len(entries))
+	}
 
-    for _, entry := range entries {
-        expectedNote := fmt.Sprintf("Edited %d", entry.ID-1)
+	for _, entry := range entries {
+		expectedNote := fmt.Sprintf("Edited %d", entry.ID-1)
 
-        if entry.Note != expectedNote {
-            t.Errorf(
-                "entry %d: expected %q, got %q",
-                entry.ID,
-                expectedNote,
-                entry.Note,
-            )
-        }
-    }
+		if entry.Note != expectedNote {
+			t.Errorf(
+				"entry %d: expected %q, got %q",
+				entry.ID,
+				expectedNote,
+				entry.Note,
+			)
+		}
+	}
 }
