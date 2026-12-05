@@ -362,3 +362,245 @@ func TestConcurrentEditEntryAndGetEntries(t *testing.T) {
 		}
 	}
 }
+
+func TestConcurrentRemoveEntry(t *testing.T) {
+	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	if err != nil {
+		t.Fatalf("failed to create tracker: %v", err)
+	}
+
+	const iterations = 100
+
+	for i := 0; i < iterations; i++ {
+		entry := domain.MoodEntry{
+			Mood: i%10 + 1,
+			Date: time.Now(),
+			Note: fmt.Sprintf("Entry %d", i),
+			Tags: []string{"original"},
+		}
+
+		if err := tracker.AddEntry(entry); err != nil {
+			t.Fatalf("failed to add entry: %v", err)
+		}
+	}
+
+	var wg sync.WaitGroup
+
+	for i := 0; i < iterations; i++ {
+		wg.Add(1)
+
+		go func(id int) {
+			defer wg.Done()
+
+			if err := tracker.RemoveEntryByID(id); err != nil {
+				t.Errorf("failed to remove entry with ID %d: %v", id, err)
+			}
+		}(i + 1)
+	}
+
+	wg.Wait()
+
+	entries := tracker.GetEntries()
+	seenIDs := make(map[int]bool)
+
+	for _, entry := range entries {
+		if entry.ID < 1 || entry.ID > iterations {
+			t.Errorf("ID %d is outside expected range 1-%d", entry.ID, iterations)
+			continue
+		}
+
+		if seenIDs[entry.ID] {
+			t.Errorf("duplicate ID detected: %d", entry.ID)
+		}
+
+		seenIDs[entry.ID] = true
+	}
+
+	if len(entries) != 0 {
+		t.Errorf("expected 0 entries, got %d", len(entries))
+	}
+}
+
+func TestConcurrentRemoveEntryAndGetEntries(t *testing.T) {
+	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	if err != nil {
+		t.Fatalf("failed to create tracker: %v", err)
+	}
+
+	const iterations = 100
+
+	for i := 0; i < iterations; i++ {
+		entry := domain.MoodEntry{
+			Mood: 1,
+			Date: time.Now(),
+			Note: fmt.Sprintf("Entry %d", i),
+			Tags: []string{"original"},
+		}
+
+		if err := tracker.AddEntry(entry); err != nil {
+			t.Fatalf("failed to add entry: %v", err)
+		}
+	}
+
+	var wg sync.WaitGroup
+
+	for i := 0; i < iterations; i++ {
+		wg.Add(2)
+
+		go func(id int) {
+			defer wg.Done()
+
+			if err := tracker.RemoveEntryByID(id); err != nil {
+				t.Errorf("failed to remove entry %d: %v", id, err)
+			}
+		}(i + 1)
+
+		go func() {
+			defer wg.Done()
+
+			entries := tracker.GetEntries()
+			seenIDs := make(map[int]bool)
+
+			for _, entry := range entries {
+				if entry.ID < 1 || entry.ID > iterations {
+					t.Errorf("ID %d is outside expected range 1-%d", entry.ID, iterations)
+					continue
+				}
+
+				if seenIDs[entry.ID] {
+					t.Errorf("duplicate ID detected: %d", entry.ID)
+				}
+
+				seenIDs[entry.ID] = true
+
+				expectedNote := fmt.Sprintf("Entry %d", entry.ID-1)
+
+				if entry.Mood != 1 || entry.Note != expectedNote || len(entry.Tags) != 1 || entry.Tags[0] != "original" {
+					t.Errorf("entry %d has inconsistent state: %+v", entry.ID, entry)
+				}
+			}
+		}()
+	}
+
+	wg.Wait()
+
+	entries := tracker.GetEntries()
+
+	if len(entries) != 0 {
+		t.Errorf("expected 0 entries, got %d", len(entries))
+	}
+}
+
+func TestConcurrentRemoveAllEntries(t *testing.T) {
+	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	if err != nil {
+		t.Fatalf("failed to create tracker: %v", err)
+	}
+
+	const iterations = 100
+
+	for i := 0; i < iterations; i++ {
+		entry := domain.MoodEntry{
+			Mood: i%10 + 1,
+			Date: time.Now(),
+			Note: fmt.Sprintf("Entry %d", i),
+			Tags: []string{"original"},
+		}
+
+		if err := tracker.AddEntry(entry); err != nil {
+			t.Fatalf("failed to add entry: %v", err)
+		}
+	}
+
+	var wg sync.WaitGroup
+
+	for i := 0; i < iterations; i++ {
+		wg.Add(1)
+
+		go func() {
+			defer wg.Done()
+
+			if err := tracker.RemoveAllEntries(); err != nil {
+				t.Errorf("failed to remove all entries: %v", err)
+			}
+		}()
+	}
+
+	wg.Wait()
+
+	entries := tracker.GetEntries()
+
+	if len(entries) != 0 {
+		t.Errorf("expected 0 entries, got %d", len(entries))
+	}
+}
+
+func TestConcurrentRemoveAllEntriesAndGetEntries(t *testing.T) {
+	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	if err != nil {
+		t.Fatalf("failed to create tracker: %v", err)
+	}
+
+	const iterations = 100
+
+	for i := 0; i < iterations; i++ {
+		entry := domain.MoodEntry{
+			Mood: 1,
+			Date: time.Now(),
+			Note: fmt.Sprintf("Entry %d", i),
+			Tags: []string{"original"},
+		}
+
+		if err := tracker.AddEntry(entry); err != nil {
+			t.Fatalf("failed to add entry: %v", err)
+		}
+	}
+
+	var wg sync.WaitGroup
+
+	for i := 0; i < iterations; i++ {
+		wg.Add(2)
+
+		go func() {
+			defer wg.Done()
+
+			if err := tracker.RemoveAllEntries(); err != nil {
+				t.Errorf("failed to remove all entries: %v", err)
+			}
+		}()
+
+		go func() {
+			defer wg.Done()
+
+			entries := tracker.GetEntries()
+			seenIDs := make(map[int]bool)
+
+			for _, entry := range entries {
+				if entry.ID < 1 || entry.ID > iterations {
+					t.Errorf("ID %d is outside expected range 1-%d", entry.ID, iterations)
+					continue
+				}
+
+				if seenIDs[entry.ID] {
+					t.Errorf("duplicate ID detected: %d", entry.ID)
+				}
+
+				seenIDs[entry.ID] = true
+
+				expectedNote := fmt.Sprintf("Entry %d", entry.ID-1)
+
+				if entry.Mood != 1 || entry.Note != expectedNote || len(entry.Tags) != 1 || entry.Tags[0] != "original" {
+					t.Errorf("entry %d has inconsistent state: %+v", entry.ID, entry)
+				}
+			}
+		}()
+	}
+
+	wg.Wait()
+
+	entries := tracker.GetEntries()
+
+	if len(entries) != 0 {
+		t.Errorf("expected 0 entries, got %d", len(entries))
+	}
+}
