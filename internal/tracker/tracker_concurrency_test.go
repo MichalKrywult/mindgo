@@ -389,18 +389,32 @@ func TestConcurrentRemoveEntry(t *testing.T) {
 	for i := 0; i < iterations; i++ {
 		wg.Add(1)
 
-		go func(i int) {
+		go func(id int) {
 			defer wg.Done()
 
-			if err := tracker.RemoveEntryByID(i + 1); err != nil {
-				t.Errorf("failed to remove entry with ID %d: %v", i+1, err)
+			if err := tracker.RemoveEntryByID(id); err != nil {
+				t.Errorf("failed to remove entry with ID %d: %v", id, err)
 			}
-		}(i)
+		}(i + 1)
 	}
 
 	wg.Wait()
 
 	entries := tracker.GetEntries()
+	seenIDs := make(map[int]bool)
+
+	for _, entry := range entries {
+		if entry.ID < 1 || entry.ID > iterations {
+			t.Errorf("ID %d is outside expected range 1-%d", entry.ID, iterations)
+			continue
+		}
+
+		if seenIDs[entry.ID] {
+			t.Errorf("duplicate ID detected: %d", entry.ID)
+		}
+
+		seenIDs[entry.ID] = true
+	}
 
 	if len(entries) != 0 {
 		t.Errorf("expected 0 entries, got %d", len(entries))
@@ -433,24 +447,36 @@ func TestConcurrentRemoveEntryAndGetEntries(t *testing.T) {
 	for i := 0; i < iterations; i++ {
 		wg.Add(2)
 
-		go func(i int) {
+		go func(id int) {
 			defer wg.Done()
 
-			if err := tracker.RemoveEntryByID(i + 1); err != nil {
-				t.Errorf("failed to remove entry %d: %v", i+1, err)
+			if err := tracker.RemoveEntryByID(id); err != nil {
+				t.Errorf("failed to remove entry %d: %v", id, err)
 			}
-		}(i)
+		}(i + 1)
 
 		go func() {
 			defer wg.Done()
 
 			entries := tracker.GetEntries()
+			seenIDs := make(map[int]bool)
 
 			for _, entry := range entries {
+				if entry.ID < 1 || entry.ID > iterations {
+					t.Errorf("ID %d is outside expected range 1-%d", entry.ID, iterations)
+					continue
+				}
+
+				if seenIDs[entry.ID] {
+					t.Errorf("duplicate ID detected: %d", entry.ID)
+				}
+
+				seenIDs[entry.ID] = true
+
 				expectedNote := fmt.Sprintf("Entry %d", entry.ID-1)
 
-				if entry.Mood != 1 || entry.Note != expectedNote ||	len(entry.Tags) != 1 || entry.Tags[0] != "original" {
-					t.Errorf("entry %d has inconsistent state: %+v", entry.ID, entry,)
+				if entry.Mood != 1 || entry.Note != expectedNote || len(entry.Tags) != 1 || entry.Tags[0] != "original" {
+					t.Errorf("entry %d has inconsistent state: %+v", entry.ID, entry)
 				}
 			}
 		}()
@@ -547,19 +573,24 @@ func TestConcurrentRemoveAllEntriesAndGetEntries(t *testing.T) {
 			defer wg.Done()
 
 			entries := tracker.GetEntries()
+			seenIDs := make(map[int]bool)
 
 			for _, entry := range entries {
+				if entry.ID < 1 || entry.ID > iterations {
+					t.Errorf("ID %d is outside expected range 1-%d", entry.ID, iterations)
+					continue
+				}
+
+				if seenIDs[entry.ID] {
+					t.Errorf("duplicate ID detected: %d", entry.ID)
+				}
+
+				seenIDs[entry.ID] = true
+
 				expectedNote := fmt.Sprintf("Entry %d", entry.ID-1)
 
-				if entry.Mood != 1 ||
-					entry.Note != expectedNote ||
-					len(entry.Tags) != 1 ||
-					entry.Tags[0] != "original" {
-					t.Errorf(
-						"entry %d has inconsistent state: %+v",
-						entry.ID,
-						entry,
-					)
+				if entry.Mood != 1 || entry.Note != expectedNote || len(entry.Tags) != 1 || entry.Tags[0] != "original" {
+					t.Errorf("entry %d has inconsistent state: %+v", entry.ID, entry)
 				}
 			}
 		}()
