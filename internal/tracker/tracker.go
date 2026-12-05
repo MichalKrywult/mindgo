@@ -84,13 +84,6 @@ func NewMoodTracker(storage storage.Storage) (*MoodTracker, error) {
 	}, nil
 }
 
-func (tracker *MoodTracker) validateIndex(index int) error {
-	if index < 0 || index >= len(tracker.entries) {
-		return fmt.Errorf("invalid entry number")
-	}
-	return nil
-}
-
 func (tracker *MoodTracker) findIndexByID(ID int) (int, error) {
 	for i, entry := range tracker.entries {
 		if entry.ID == ID {
@@ -136,26 +129,6 @@ func (tracker *MoodTracker) AddEntry(entry domain.MoodEntry) error {
 	return nil
 }
 
-func (tracker *MoodTracker) EditEntryByIndex(index int, newEntry domain.MoodEntry) error {
-	if err := tracker.validateIndex(index); err != nil {
-		return err
-	}
-
-	backup := tracker.createTrackerBackup()
-
-	oldEntry := tracker.entries[index]
-	newEntry.ID = oldEntry.ID
-	tracker.entries[index] = newEntry
-
-	err := tracker.save()
-	if err != nil {
-		tracker.restoreTrackerFromBackup(backup)
-		return err
-	}
-
-	return nil
-}
-
 func (tracker *MoodTracker) EditEntryByID(ID int, newEntry domain.MoodEntry) error {
 	tracker.mu.Lock()
 	defer tracker.mu.Unlock()
@@ -172,27 +145,6 @@ func (tracker *MoodTracker) EditEntryByID(ID int, newEntry domain.MoodEntry) err
 	tracker.entries[index] = newEntry
 
 	err = tracker.save()
-	if err != nil {
-		tracker.restoreTrackerFromBackup(backup)
-		return err
-	}
-
-	return nil
-}
-
-func (tracker *MoodTracker) RemoveEntryByIndex(index int) error {
-	if err := tracker.validateIndex(index); err != nil {
-		return err
-	}
-
-	backup := tracker.createTrackerBackup()
-
-	tracker.entries = append(
-		tracker.entries[:index],
-		tracker.entries[index+1:]...,
-	)
-
-	err := tracker.save()
 	if err != nil {
 		tracker.restoreTrackerFromBackup(backup)
 		return err

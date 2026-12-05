@@ -107,209 +107,6 @@ func TestGetEntries(t *testing.T) {
 	}
 }
 
-func TestEditEntryByIndex(t *testing.T) {
-	tests := []struct {
-		name           string
-		initialEntries []domain.MoodEntry
-		index          int
-		entry          domain.MoodEntry
-		expectedEntry  *domain.MoodEntry // pointers can be nil, values would be initialized with default
-		expectedError  bool
-	}{
-		{
-			name:           "negative index",
-			initialEntries: []domain.MoodEntry{},
-			index:          -1,
-			entry:          domain.MoodEntry{Mood: 2, Note: "Test", Tags: []string{"test1", "test2"}},
-			expectedError:  true,
-		},
-		{
-			name:           "empty tracker",
-			initialEntries: []domain.MoodEntry{},
-			index:          0,
-			entry:          domain.MoodEntry{Mood: 2, Note: "Test", Tags: []string{"test1", "test2"}},
-			expectedError:  true,
-		},
-		{
-			name:           "valid index",
-			initialEntries: []domain.MoodEntry{{ID: 1, Mood: 3, Note: "Original", Tags: []string{"test3", "test4"}}},
-			index:          0,
-			entry:          domain.MoodEntry{Mood: 5, Note: "Updated", Tags: []string{"test1", "test2"}},
-			expectedEntry:  &domain.MoodEntry{ID: 1, Mood: 5, Note: "Updated", Tags: []string{"test1", "test2"}},
-			expectedError:  false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			mockStorage := &storage.MockStorage{}
-
-			err := mockStorage.Save(tt.initialEntries)
-			if err != nil {
-				t.Fatalf("failed to save initial entries: %v", err)
-			}
-
-			tracker, err := NewMoodTracker(mockStorage)
-			if err != nil {
-				t.Fatalf("failed to create tracker: %v", err)
-			}
-
-			err = tracker.EditEntryByIndex(tt.index, tt.entry)
-
-			if tt.expectedError && err == nil {
-				t.Error("expected an error, got nil")
-			}
-
-			if !tt.expectedError && err != nil {
-				t.Errorf("expected no error, got %v", err)
-			}
-
-			if tt.expectedEntry != nil {
-				got := tracker.entries[tt.index]
-
-				if got.ID != tt.expectedEntry.ID {
-					t.Errorf("expected ID to be %d, got %d", tt.expectedEntry.ID, got.ID)
-				}
-
-				if got.Mood != tt.expectedEntry.Mood {
-					t.Errorf("expected mood to be %d, got %d", tt.expectedEntry.Mood, got.Mood)
-				}
-
-				if got.Note != tt.expectedEntry.Note {
-					t.Errorf("expected note to be %q, got %q", tt.expectedEntry.Note, got.Note)
-				}
-
-				if !reflect.DeepEqual(got.Tags, tt.expectedEntry.Tags) {
-					t.Errorf("expected tags to be %v, got %v", tt.expectedEntry.Tags, got.Tags)
-				}
-			}
-		})
-	}
-}
-
-func TestEditEntryByIndexStorageError(t *testing.T) {
-	tracker, err := NewMoodTracker(&storage.SaveErrorStorage{})
-	if err != nil {
-		t.Fatalf("failed to create tracker: %v", err)
-	}
-
-	entry := domain.MoodEntry{Mood: 8, Note: "Original", Tags: []string{"test1", "test2"}}
-
-	tracker.entries = []domain.MoodEntry{entry}
-	tracker.entryID = 0
-
-	newEntry := domain.MoodEntry{Mood: 5, Note: "Edited"}
-
-	err = tracker.EditEntryByIndex(0, newEntry)
-	if err == nil {
-		t.Fatalf("expected an error when editing an entry")
-	}
-
-	if len(tracker.entries) != 1 {
-		t.Errorf("expected tracker to contain 1 entry, got %d", len(tracker.entries))
-	}
-
-	if !reflect.DeepEqual(tracker.entries[0], entry) { // allows to compare Types with []slices inside
-		t.Errorf("expected original entry to be restored, got %v instead", tracker.entries[0])
-	}
-
-	if tracker.entryID != entry.ID {
-		t.Errorf("expected entryID to be %d, got %d instead", entry.ID, tracker.entryID)
-	}
-}
-
-func TestRemoveEntryByIndex(t *testing.T) {
-
-	tests := []struct {
-		name            string
-		index           int
-		initialEntries  []domain.MoodEntry
-		expectedEntries []domain.MoodEntry
-		expectedError   bool
-	}{
-		{
-			name:            "empty tracker",
-			index:           0,
-			initialEntries:  []domain.MoodEntry{},
-			expectedEntries: []domain.MoodEntry{},
-			expectedError:   true,
-		},
-		{
-			name:            "valid index",
-			index:           0,
-			initialEntries:  []domain.MoodEntry{{Mood: 2, Note: "Test", Tags: []string{}}},
-			expectedEntries: []domain.MoodEntry{},
-			expectedError:   false,
-		},
-		{
-			name:            "index out of range",
-			index:           1,
-			initialEntries:  []domain.MoodEntry{{Mood: 2, Note: "Test", Tags: []string{}}},
-			expectedEntries: []domain.MoodEntry{{Mood: 2, Note: "Test", Tags: []string{}}},
-			expectedError:   true,
-		},
-		{
-			name:            "negative index",
-			index:           -1,
-			initialEntries:  []domain.MoodEntry{{Mood: 2, Note: "Test", Tags: []string{}}},
-			expectedEntries: []domain.MoodEntry{{Mood: 2, Note: "Test", Tags: []string{}}},
-			expectedError:   true,
-		},
-		{
-			name:            "valid index, multiple entries",
-			index:           1,
-			initialEntries:  []domain.MoodEntry{{Mood: 1, Note: "Test", Tags: []string{}}, {Mood: 2, Note: "Test", Tags: []string{}}, {Mood: 3, Note: "Test", Tags: []string{}}},
-			expectedEntries: []domain.MoodEntry{{Mood: 1, Note: "Test", Tags: []string{}}, {Mood: 3, Note: "Test", Tags: []string{}}},
-			expectedError:   false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			mockStorage := &storage.MockStorage{}
-
-			err := mockStorage.Save(tt.initialEntries)
-			if err != nil {
-				t.Fatalf("failed to save initial entries: %v", err)
-			}
-
-			tracker, err := NewMoodTracker(mockStorage)
-			if err != nil {
-				t.Fatalf("failed to create tracker: %v", err)
-			}
-
-			err = tracker.RemoveEntryByIndex(tt.index)
-			if tt.expectedError && err == nil {
-				t.Error("expected an error, got nil")
-			}
-
-			if !tt.expectedError && err != nil {
-				t.Errorf("expected no error, got %v", err)
-			}
-
-			if len(tracker.entries) != len(tt.expectedEntries) {
-				t.Fatal("length of tracker and expected length is not equal")
-			}
-
-			for i, expectedEntry := range tt.expectedEntries {
-				got := tracker.entries[i]
-
-				if expectedEntry.Mood != got.Mood {
-					t.Errorf("expected mood: %v, got: %v instead", expectedEntry.Mood, got.Mood)
-				}
-
-				if expectedEntry.Note != got.Note {
-					t.Errorf("expected note: %v, got: %v instead", expectedEntry.Note, got.Note)
-				}
-
-				if !reflect.DeepEqual(expectedEntry.Tags, got.Tags) {
-					t.Errorf("expected tags: %v, got: %v instead", expectedEntry.Tags, got.Tags)
-				}
-			}
-		})
-	}
-}
-
 func TestEditEntryByID(t *testing.T) {
 	tests := []struct {
 		name            string
@@ -520,7 +317,7 @@ func TestCreatingTrackerBackup(t *testing.T) {
 
 	backup := tracker.createTrackerBackup()
 
-	err = tracker.EditEntryByIndex(0, entry2)
+	err = tracker.EditEntryByID(1, entry2)
 	if err != nil {
 		t.Fatalf("unexpected error when editing entry: %v", err)
 	}
@@ -564,7 +361,7 @@ func TestRestoringTrackerBackup(t *testing.T) {
 
 	backup := tracker.createTrackerBackup()
 
-	err = tracker.EditEntryByIndex(0, entry2)
+	err = tracker.EditEntryByID(1, entry2)
 	if err != nil {
 		t.Fatalf("unexpected error when editing entry: %v", err)
 	}
@@ -594,35 +391,6 @@ func TestRestoringTrackerBackup(t *testing.T) {
 
 	if !reflect.DeepEqual(tracker.entries[0].Tags, entry.Tags) {
 		t.Errorf("expected tags %v, got %v", entry.Tags, tracker.entries[0].Tags)
-	}
-}
-
-func TestRemoveEntryByIndexStorageError(t *testing.T) {
-	tracker, err := NewMoodTracker(&storage.SaveErrorStorage{})
-	if err != nil {
-		t.Fatalf("failed to create tracker: %v", err)
-	}
-
-	entry := domain.MoodEntry{Mood: 8, Note: "Test", Tags: []string{"test1", "test2"}}
-
-	tracker.entries = []domain.MoodEntry{entry}
-	tracker.entryID = 0
-
-	err = tracker.RemoveEntryByIndex(0)
-	if err == nil {
-		t.Fatalf("expected an error when removing an entry")
-	}
-
-	if len(tracker.entries) != 1 {
-		t.Errorf("expected tracker to contain 1 entry, got %d", len(tracker.entries))
-	}
-
-	if !reflect.DeepEqual(tracker.entries[0], entry) {
-		t.Errorf("expected original entry to be restored, got %v instead", tracker.entries[0])
-	}
-
-	if tracker.entryID != entry.ID {
-		t.Errorf("expected entryID to be %d, got %d instead", entry.ID, tracker.entryID)
 	}
 }
 
