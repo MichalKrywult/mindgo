@@ -362,3 +362,105 @@ func TestConcurrentEditEntryAndGetEntries(t *testing.T) {
 		}
 	}
 }
+
+func TestConcurrentRemoveEntry(t *testing.T) {
+	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	if err != nil {
+		t.Fatalf("failed to create tracker: %v", err)
+	}
+
+	const iterations = 100
+
+	for i := 0; i < iterations; i++ {
+		entry := domain.MoodEntry{
+			Mood: i%10 + 1,
+			Date: time.Now(),
+			Note: fmt.Sprintf("Entry %d", i),
+			Tags: []string{"original"},
+		}
+
+		if err := tracker.AddEntry(entry); err != nil {
+			t.Fatalf("failed to add entry: %v", err)
+		}
+	}
+
+	var wg sync.WaitGroup
+
+	for i := 0; i < iterations; i++ {
+		wg.Add(1)
+
+		go func(i int) {
+			defer wg.Done()
+
+			if err := tracker.RemoveEntryByID(i + 1); err != nil {
+				t.Errorf("failed to remove entry with ID %d: %v", i+1, err)
+			}
+		}(i)
+	}
+
+	wg.Wait()
+
+	entries := tracker.GetEntries()
+
+	if len(entries) != 0 {
+		t.Errorf("expected 0 entries, got %d", len(entries))
+	}
+}
+
+func TestConcurrentRemoveEntryAndGetEntries(t *testing.T) {
+	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	if err != nil {
+		t.Fatalf("failed to create tracker: %v", err)
+	}
+
+	const iterations = 100
+
+	for i := 0; i < iterations; i++ {
+		entry := domain.MoodEntry{
+			Mood: 1,
+			Date: time.Now(),
+			Note: fmt.Sprintf("Entry %d", i),
+			Tags: []string{"original"},
+		}
+
+		if err := tracker.AddEntry(entry); err != nil {
+			t.Fatalf("failed to add entry: %v", err)
+		}
+	}
+
+	var wg sync.WaitGroup
+
+	for i := 0; i < iterations; i++ {
+		wg.Add(2)
+
+		go func(i int) {
+			defer wg.Done()
+
+			if err := tracker.RemoveEntryByID(i + 1); err != nil {
+				t.Errorf("failed to remove entry %d: %v", i+1, err)
+			}
+		}(i)
+
+		go func() {
+			defer wg.Done()
+
+			entries := tracker.GetEntries()
+
+			for _, entry := range entries {
+				expectedNote := fmt.Sprintf("Entry %d", entry.ID-1)
+
+				if entry.Mood != 1 || entry.Note != expectedNote ||	len(entry.Tags) != 1 || entry.Tags[0] != "original" {
+					t.Errorf("entry %d has inconsistent state: %+v", entry.ID, entry,)
+				}
+			}
+		}()
+	}
+
+	wg.Wait()
+
+	entries := tracker.GetEntries()
+
+	if len(entries) != 0 {
+		t.Errorf("expected 0 entries, got %d", len(entries))
+	}
+}
