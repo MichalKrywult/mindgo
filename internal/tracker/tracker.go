@@ -204,7 +204,7 @@ func (tracker *MoodTracker) RemoveEntryByIndex(index int) error {
 func (tracker *MoodTracker) RemoveEntryByID(ID int) error {
 	tracker.mu.Lock()
 	defer tracker.mu.Unlock()
-	
+
 	index, err := tracker.findIndexByID(ID)
 	if err != nil {
 		return err
@@ -223,6 +223,9 @@ func (tracker *MoodTracker) RemoveEntryByID(ID int) error {
 }
 
 func (tracker *MoodTracker) RemoveAllEntries() error {
+	tracker.mu.Lock()
+	defer tracker.mu.Unlock()
+
 	backup := tracker.createTrackerBackup()
 
 	clear(tracker.entries)
