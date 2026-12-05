@@ -84,13 +84,6 @@ func NewMoodTracker(storage storage.Storage) (*MoodTracker, error) {
 	}, nil
 }
 
-func (tracker *MoodTracker) validateIndex(index int) error {
-	if index < 0 || index >= len(tracker.entries) {
-		return fmt.Errorf("invalid entry number")
-	}
-	return nil
-}
-
 func (tracker *MoodTracker) findIndexByID(ID int) (int, error) {
 	for i, entry := range tracker.entries {
 		if entry.ID == ID {
@@ -135,7 +128,6 @@ func (tracker *MoodTracker) AddEntry(entry domain.MoodEntry) error {
 
 	return nil
 }
-
 
 func (tracker *MoodTracker) EditEntryByID(ID int, newEntry domain.MoodEntry) error {
 	tracker.mu.Lock()
