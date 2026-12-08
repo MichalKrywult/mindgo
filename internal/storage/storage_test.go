@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/MichalKrywult/mindgo/internal/domain"
+	"github.com/MichalKrywult/mindgo/internal/testutil"
 )
 
 func TestFileStorage_SaveAndLoad(t *testing.T) {
@@ -103,7 +104,7 @@ func TestFileStorage_LoadEmptyFile(t *testing.T) {
 }
 
 func TestMockStorage_SaveCopiesEntries(t *testing.T) {
-	storage := &MockStorage{}
+	storage := &testutil.MockStorage{}
 	entries := []domain.MoodEntry{
 		{
 			Mood: 5,
@@ -139,7 +140,7 @@ func TestMockStorage_SaveCopiesEntries(t *testing.T) {
 	}
 }
 func TestMockStorage_LoadCopiesEntries(t *testing.T) {
-	storage := &MockStorage{}
+	storage := &testutil.MockStorage{}
 	entries := []domain.MoodEntry{{Mood: 5, Note: "Old"}}
 
 	err := storage.Save(entries)

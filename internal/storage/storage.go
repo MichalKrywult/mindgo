@@ -13,51 +13,10 @@ type Storage interface {
 	Load() ([]domain.MoodEntry, error)
 }
 
-// MockStorage pretends to be real storage for tests
-// it remembers last state of storage
-type MockStorage struct {
-	entries []domain.MoodEntry
-}
-
 type FileStorage struct {
 	Filename string
 }
 
-type SaveErrorStorage struct{}
-
-func (s *SaveErrorStorage) Save([]domain.MoodEntry) error {
-	return fmt.Errorf("save error")
-}
-
-func (s *SaveErrorStorage) Load() ([]domain.MoodEntry, error) {
-	return []domain.MoodEntry{}, nil
-}
-
-func (m *MockStorage) Save(entries []domain.MoodEntry) error {
-	m.entries = make([]domain.MoodEntry, len(entries))
-
-	for i, entry := range entries {
-		m.entries[i] = entry
-
-		m.entries[i].Tags = make([]string, len(entry.Tags))
-		copy(m.entries[i].Tags, entry.Tags)
-	}
-
-	return nil
-}
-
-func (m *MockStorage) Load() ([]domain.MoodEntry, error) {
-	entries := make([]domain.MoodEntry, len(m.entries))
-
-	for i, entry := range m.entries {
-		entries[i] = entry
-
-		entries[i].Tags = make([]string, len(m.entries[i].Tags))
-		copy(entries[i].Tags, m.entries[i].Tags)
-	}
-
-	return entries, nil
-}
 
 func (fs *FileStorage) Save(entries []domain.MoodEntry) error {
 	// data, err := json.Marshal(entries) would write everything in one line

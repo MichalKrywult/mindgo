@@ -6,11 +6,11 @@ import (
 	"time"
 
 	"github.com/MichalKrywult/mindgo/internal/domain"
-	"github.com/MichalKrywult/mindgo/internal/storage"
+	"github.com/MichalKrywult/mindgo/internal/testutil"
 )
 
 func TestAddEntry(t *testing.T) {
-	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	tracker, err := NewMoodTracker(&testutil.MockStorage{})
 	if err != nil {
 		t.Fatalf("failed to create tracker: %v", err)
 	}
@@ -45,7 +45,7 @@ func TestAddEntry(t *testing.T) {
 }
 
 func TestAddEntryStorageError(t *testing.T) {
-	tracker, err := NewMoodTracker(&storage.SaveErrorStorage{})
+	tracker, err := NewMoodTracker(&testutil.SaveErrorStorage{})
 	if err != nil {
 		t.Fatalf("failed to create tracker: %v", err)
 	}
@@ -68,7 +68,7 @@ func TestAddEntryStorageError(t *testing.T) {
 }
 
 func TestGetEntries(t *testing.T) {
-	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	tracker, err := NewMoodTracker(&testutil.MockStorage{})
 	if err != nil {
 		t.Fatalf("failed to create tracker: %v", err)
 	}
@@ -180,7 +180,7 @@ func TestEditEntryByID(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mockStorage := &storage.MockStorage{}
+			mockStorage := &testutil.MockStorage{}
 
 			err := mockStorage.Save(tt.initialEntries)
 			if err != nil {
@@ -270,7 +270,7 @@ func RemoveEntryByID(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mockStorage := &storage.MockStorage{}
+			mockStorage := &testutil.MockStorage{}
 
 			err := mockStorage.Save(tt.initialEntries)
 			if err != nil {
@@ -302,7 +302,7 @@ func RemoveEntryByID(t *testing.T) {
 }
 
 func TestCreatingTrackerBackup(t *testing.T) {
-	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	tracker, err := NewMoodTracker(&testutil.MockStorage{})
 	if err != nil {
 		t.Fatalf("failed to create tracker: %v", err)
 	}
@@ -346,7 +346,7 @@ func TestCreatingTrackerBackup(t *testing.T) {
 }
 
 func TestRestoringTrackerBackup(t *testing.T) {
-	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	tracker, err := NewMoodTracker(&testutil.MockStorage{})
 	if err != nil {
 		t.Fatalf("failed to create tracker: %v", err)
 	}
@@ -395,7 +395,7 @@ func TestRestoringTrackerBackup(t *testing.T) {
 }
 
 func TestRemoveAllEntries(t *testing.T) {
-	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	tracker, err := NewMoodTracker(&testutil.MockStorage{})
 	if err != nil {
 		t.Fatalf("failed to create tracker: %v", err)
 	}

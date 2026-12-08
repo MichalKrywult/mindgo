@@ -9,12 +9,12 @@ import (
 
 	"github.com/MichalKrywult/mindgo/internal/config"
 	"github.com/MichalKrywult/mindgo/internal/domain"
-	"github.com/MichalKrywult/mindgo/internal/storage"
+	"github.com/MichalKrywult/mindgo/internal/testutil"
 	"github.com/MichalKrywult/mindgo/internal/tracker"
 )
 
 func TestIsIndexValid(t *testing.T) {
-	tracker, err := tracker.NewMoodTracker(&storage.MockStorage{})
+	tracker, err := tracker.NewMoodTracker(&testutil.MockStorage{})
 	if err != nil {
 		t.Fatalf("failed to create tracker: %v", err)
 	}
@@ -161,7 +161,7 @@ func TestCLI(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			tracker, err := tracker.NewMoodTracker(&storage.MockStorage{})
+			tracker, err := tracker.NewMoodTracker(&testutil.MockStorage{})
 			if err != nil {
 				t.Fatalf("failed to create tracker: %v", err)
 			}
