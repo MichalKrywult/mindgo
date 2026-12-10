@@ -7,11 +7,11 @@ import (
 	"time"
 
 	"github.com/MichalKrywult/mindgo/internal/domain"
-	"github.com/MichalKrywult/mindgo/internal/storage"
+	"github.com/MichalKrywult/mindgo/internal/testutil"
 )
 
 func TestConcurrentAddEntry(t *testing.T) {
-	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	tracker, err := NewMoodTracker(&testutil.MockStorage{})
 	if err != nil {
 		t.Fatalf("failed to create tracker: %v", err)
 	}
@@ -82,7 +82,7 @@ func TestConcurrentAddEntry(t *testing.T) {
 
 func TestConcurrentAddAndGetEntries(t *testing.T) {
 
-	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	tracker, err := NewMoodTracker(&testutil.MockStorage{})
 	if err != nil {
 		t.Fatalf("failed to create tracker: %v", err)
 	}
@@ -183,7 +183,7 @@ func TestConcurrentAddAndGetEntries(t *testing.T) {
 }
 
 func TestConcurrentEditEntry(t *testing.T) {
-	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	tracker, err := NewMoodTracker(&testutil.MockStorage{})
 	if err != nil {
 		t.Fatalf("failed to create tracker: %v", err)
 	}
@@ -271,7 +271,7 @@ func TestConcurrentEditEntry(t *testing.T) {
 }
 
 func TestConcurrentEditEntryAndGetEntries(t *testing.T) {
-	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	tracker, err := NewMoodTracker(&testutil.MockStorage{})
 	if err != nil {
 		t.Fatalf("failed to create tracker: %v", err)
 	}
@@ -364,7 +364,7 @@ func TestConcurrentEditEntryAndGetEntries(t *testing.T) {
 }
 
 func TestConcurrentRemoveEntry(t *testing.T) {
-	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	tracker, err := NewMoodTracker(&testutil.MockStorage{})
 	if err != nil {
 		t.Fatalf("failed to create tracker: %v", err)
 	}
@@ -422,7 +422,7 @@ func TestConcurrentRemoveEntry(t *testing.T) {
 }
 
 func TestConcurrentRemoveEntryAndGetEntries(t *testing.T) {
-	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	tracker, err := NewMoodTracker(&testutil.MockStorage{})
 	if err != nil {
 		t.Fatalf("failed to create tracker: %v", err)
 	}
@@ -492,7 +492,7 @@ func TestConcurrentRemoveEntryAndGetEntries(t *testing.T) {
 }
 
 func TestConcurrentRemoveAllEntries(t *testing.T) {
-	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	tracker, err := NewMoodTracker(&testutil.MockStorage{})
 	if err != nil {
 		t.Fatalf("failed to create tracker: %v", err)
 	}
@@ -536,7 +536,7 @@ func TestConcurrentRemoveAllEntries(t *testing.T) {
 }
 
 func TestConcurrentRemoveAllEntriesAndGetEntries(t *testing.T) {
-	tracker, err := NewMoodTracker(&storage.MockStorage{})
+	tracker, err := NewMoodTracker(&testutil.MockStorage{})
 	if err != nil {
 		t.Fatalf("failed to create tracker: %v", err)
 	}

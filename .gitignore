@@ -1,3 +1,4 @@
 *.exe
 TODO.md
 moods.json
+/demo
