@@ -175,7 +175,6 @@ func TestMockStorage_LoadCopiesEntries(t *testing.T) {
 }
 
 func TestFileStorage_SavePreservesOriginalOnFailure(t *testing.T) {
-
 	tmpDir := t.TempDir()
 	filePath := "test_moods.json"
 	fullPath := filepath.Join(tmpDir, filePath)
@@ -218,7 +217,7 @@ func TestFileStorage_SavePreservesOriginalOnFailure(t *testing.T) {
 
 	newData, err := os.ReadFile(fullPath)
 	if err != nil {
-		t.Fatalf("failed to read file")
+		t.Fatalf("failed to read file: %v", err)
 	}
 
 	if !bytes.Equal(oldData, newData) {

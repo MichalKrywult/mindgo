@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/MichalKrywult/mindgo/internal/domain"
 )
@@ -19,11 +20,26 @@ type FileStorage struct {
 }
 
 func (fs *FileStorage) Save(entries []domain.MoodEntry) error {
+
 	// data, err := json.Marshal(entries) would write everything in one line
-	// while technically correct, it's unreadable
+	// while technically correct, it's unreadable for humans
 	data, err := json.MarshalIndent(entries, "", "  ") // writes data readable to humans
 	if err != nil {
 		return fmt.Errorf("failed to marshal entries: %w", err)
+	}
+
+	dir := filepath.Dir(fs.Filename)
+	tempFile, err := os.CreateTemp(dir, "moods_*.json")
+	if err != nil {
+		return fmt.Errorf("failed to create temporary file: %w", err)
+	}
+
+	tempPath := tempFile.Name()
+	defer os.Remove(tempPath)
+
+	err = tempFile.Close()
+	if err != nil {
+		return fmt.Errorf("failed to close temporary file: %w", err)
 	}
 
 	writeFile := fs.writeFile // by default, use os.WriteFile. for easy testing it can be overwritten by test functions (own writeFile field in FileStorage struct)
@@ -31,8 +47,12 @@ func (fs *FileStorage) Save(entries []domain.MoodEntry) error {
 		writeFile = os.WriteFile
 	}
 
-	if err := writeFile(fs.Filename, data, 0644); err != nil {
-		return fmt.Errorf("failed to write file %s: %w", fs.Filename, err)
+	if err := writeFile(tempPath, data, 0644); err != nil {
+		return fmt.Errorf("failed to write file %s: %w", tempPath, err)
+	}
+
+	if err := os.Rename(tempPath, fs.Filename); err != nil {
+		return fmt.Errorf("failed to rename moods file: %w", err)
 	}
 
 	return nil
