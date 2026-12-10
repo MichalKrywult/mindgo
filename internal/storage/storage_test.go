@@ -49,6 +49,50 @@ func TestFileStorage_SaveAndLoad(t *testing.T) {
 	}
 }
 
+func TestFileStorage_SaveReplacesExistingFile(t *testing.T) {
+	tmpDir := t.TempDir()
+	filePath := "test_moods.json"
+	fullPath := filepath.Join(tmpDir, filePath)
+
+	date := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+
+	fs := FileStorage{Filename: fullPath}
+	oldEntries := []domain.MoodEntry{{ID: 1, Mood: 5, Note: "Old", Date: date}, {ID: 2, Mood: 2, Note: "Old", Date: date}}
+
+	err := fs.Save(oldEntries)
+	if err != nil {
+		t.Fatalf("unexpected save error: %v", err)
+	}
+
+	newEntries := []domain.MoodEntry{{ID: 3, Mood: 8, Note: "New", Date: date}, {ID: 4, Mood: 9, Note: "New", Date: date}}
+	err = fs.Save(newEntries)
+	if err != nil {
+		t.Fatalf("unexpected save error: %v", err)
+	}
+
+	loadedEntries, err := fs.Load()
+	if err != nil {
+		t.Fatalf("unexpected load error: %v", err)
+	}
+
+	if !reflect.DeepEqual(newEntries, loadedEntries) {
+		t.Errorf("loaded data mismatch:\nwant: %+v\ngot:  %+v", newEntries, loadedEntries)
+	}
+
+	files, err := os.ReadDir(tmpDir)
+	if err != nil {
+		t.Fatalf("failed to read temporary directory: %v", err)
+	}
+
+	if len(files) != 1 {
+		t.Fatalf("expected 1 file in temporary directory, got %d", len(files))
+	}
+
+	if files[0].Name() != filePath {
+		t.Errorf("expected file %q to remain, got %q", filePath, files[0].Name())
+	}
+}
+
 func TestFileStorage_LoadNonExistentFile(t *testing.T) {
 	tmpDir := t.TempDir()
 	filePath := filepath.Join(tmpDir, "non_existent.json")
@@ -233,8 +277,7 @@ func TestFileStorage_SavePreservesOriginalOnFailure(t *testing.T) {
 		t.Fatalf("expected 1 file in temporary directory, got %d", len(files))
 	}
 
-	if files[0].Name() != "test_moods.json" {
-		t.Errorf("expected file %q to remain, got %q", "test_moods.json", files[0].Name())
+	if files[0].Name() != filePath {
+		t.Errorf("expected file %q to remain, got %q", filePath, files[0].Name())
 	}
-
 }
