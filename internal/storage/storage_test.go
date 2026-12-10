@@ -93,6 +93,66 @@ func TestFileStorage_SaveReplacesExistingFile(t *testing.T) {
 	}
 }
 
+func TestFileStorage_SaveRenameFailure(t *testing.T) {
+	tmpDir := t.TempDir()
+	filePath := "test_moods.json"
+	fullPath := filepath.Join(tmpDir, filePath)
+
+	// create a directory instead of a file to force os.Rename to fail
+	err := os.Mkdir(fullPath, 0755)
+	if err != nil {
+		t.Fatalf("failed to create directory: %v", err)
+	}
+
+	entries := []domain.MoodEntry{
+		{ID: 1, Mood: 5, Note: "New", Date: time.Now()},
+	}
+
+	fs := FileStorage{Filename: fullPath}
+
+	err = fs.Save(entries)
+	if err == nil {
+		t.Fatal("expected rename error, got nil")
+	}
+
+	// verify that the error comes from the rename operation
+	var linkErr *os.LinkError
+	if !errors.As(err, &linkErr) {
+		t.Fatalf("expected *os.LinkError, got %T: %v", err, err)
+	}
+
+	if linkErr.Op != "rename" {
+		t.Errorf("expected operation %q, got %q", "rename", linkErr.Op)
+	}
+
+	if linkErr.New != fullPath {
+		t.Errorf("expected destination path %q, got %q", fullPath, linkErr.New)
+	}
+
+	// erify that the original dir exists
+	info, err := os.Stat(fullPath)
+	if err != nil {
+		t.Fatalf("expected original directory to remain: %v", err)
+	}
+
+	if !info.IsDir() {
+		t.Fatal("expected original destination to remain a directory")
+	}
+
+	files, err := os.ReadDir(tmpDir)
+	if err != nil {
+		t.Fatalf("failed to read temporary directory: %v", err)
+	}
+
+	if len(files) != 1 {
+		t.Fatalf("expected 1 entry in temporary directory, got %d", len(files))
+	}
+
+	if files[0].Name() != filePath {
+		t.Errorf("expected %q to remain, got %q", filePath, files[0].Name())
+	}
+}
+
 func TestFileStorage_LoadNonExistentFile(t *testing.T) {
 	tmpDir := t.TempDir()
 	filePath := filepath.Join(tmpDir, "non_existent.json")
