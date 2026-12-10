@@ -223,4 +223,18 @@ func TestFileStorage_SavePreservesOriginalOnFailure(t *testing.T) {
 	if !bytes.Equal(oldData, newData) {
 		t.Fatalf("original file was modified despite save failure")
 	}
+
+	files, err := os.ReadDir(tmpDir)
+	if err != nil {
+		t.Fatalf("failed to read temporary directory: %v", err)
+	}
+
+	if len(files) != 1 {
+		t.Fatalf("expected 1 file in temporary directory, got %d", len(files))
+	}
+
+	if files[0].Name() != "test_moods.json" {
+		t.Errorf("expected file %q to remain, got %q", "test_moods.json", files[0].Name())
+	}
+
 }
