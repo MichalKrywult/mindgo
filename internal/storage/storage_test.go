@@ -1,10 +1,14 @@
 package storage
 
 import (
+	"bytes"
+	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/MichalKrywult/mindgo/internal/domain"
 	"github.com/MichalKrywult/mindgo/internal/testutil"
@@ -167,5 +171,57 @@ func TestMockStorage_LoadCopiesEntries(t *testing.T) {
 
 	if loadedAgain[0].Note != "Old" {
 		t.Errorf("expected note %q, got %q", entries[0].Note, loadedAgain[0].Note)
+	}
+}
+
+func TestFileStorage_SavePreservesOriginalOnFailure(t *testing.T) {
+
+	tmpDir := t.TempDir()
+	filePath := "test_moods.json"
+	fullPath := filepath.Join(tmpDir, filePath)
+
+	oldEntries := []domain.MoodEntry{{ID: 1, Mood: 5, Note: "Old", Date: time.Now()}, {ID: 2, Mood: 2, Note: "Old", Date: time.Now()}}
+	oldData, err := json.Marshal(oldEntries)
+	if err != nil {
+		t.Fatalf("failed to marshal entries: %v", err)
+	}
+
+	err = os.WriteFile(fullPath, oldData, 0644)
+	if err != nil {
+		t.Fatalf("failed to write entries to file: %v", err)
+	}
+
+	newEntries := []domain.MoodEntry{{ID: 3, Mood: 8, Note: "New", Date: time.Now()}, {ID: 4, Mood: 9, Note: "New", Date: time.Now()}}
+	expectedErr := errors.New("simulated write failure")
+
+	failingWrite := func(name string, data []byte, perm os.FileMode) error {
+		f, err := os.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, perm)
+		// open file | create if doesnt exist | if exists, clear it
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+
+		half := len(data) / 2
+		if _, err := f.Write(data[:half]); err != nil {
+			return err
+		}
+
+		return expectedErr
+	}
+
+	fs := FileStorage{Filename: fullPath, writeFile: failingWrite}
+	err = fs.Save(newEntries)
+	if !errors.Is(err, expectedErr) {
+		t.Errorf("expected err: %v, got: %v", expectedErr, err)
+	}
+
+	newData, err := os.ReadFile(fullPath)
+	if err != nil {
+		t.Fatalf("failed to read file")
+	}
+
+	if !bytes.Equal(oldData, newData) {
+		t.Fatalf("original file was modified despite save failure")
 	}
 }
