@@ -14,9 +14,9 @@ type Storage interface {
 }
 
 type FileStorage struct {
-	Filename string
+	Filename  string
+	writeFile func(string, []byte, os.FileMode) error
 }
-
 
 func (fs *FileStorage) Save(entries []domain.MoodEntry) error {
 	// data, err := json.Marshal(entries) would write everything in one line
@@ -26,8 +26,12 @@ func (fs *FileStorage) Save(entries []domain.MoodEntry) error {
 		return fmt.Errorf("failed to marshal entries: %w", err)
 	}
 
-	err = os.WriteFile(fs.Filename, data, 0644)
-	if err != nil {
+	writeFile := fs.writeFile // by default, use os.WriteFile. for easy testing it can be overwritten by test functions (own writeFile field in FileStorage struct)
+	if writeFile == nil {
+		writeFile = os.WriteFile
+	}
+
+	if err := writeFile(fs.Filename, data, 0644); err != nil {
 		return fmt.Errorf("failed to write file %s: %w", fs.Filename, err)
 	}
 
