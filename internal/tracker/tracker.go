@@ -35,6 +35,29 @@ type backupMoodTracker struct {
 	entryID int
 }
 
+func NewMoodTracker(storage storage.Storage) (*MoodTracker, error) {
+	// read data from the file
+	entries, err := storage.Load()
+	if err != nil {
+		return nil, err
+	}
+
+	// search for max id in data that is being loaded
+	maxID := 0
+	for _, e := range entries {
+		if e.ID > maxID {
+			maxID = e.ID
+		}
+	}
+
+	// return pointer to the created struct
+	return &MoodTracker{
+		entries: entries,
+		entryID: maxID,
+		Storage: storage,
+	}, nil
+}
+
 // always use deep copy to prevent possible modifications
 func cloneEntry(entry domain.MoodEntry) domain.MoodEntry {
 	clonedEntry := entry
@@ -71,29 +94,6 @@ func (tracker *MoodTracker) restoreTrackerFromBackup(backup backupMoodTracker) {
 	tracker.entryID = backup.entryID
 }
 
-func NewMoodTracker(storage storage.Storage) (*MoodTracker, error) {
-	// read data from the file
-	entries, err := storage.Load()
-	if err != nil {
-		return nil, err
-	}
-
-	// search for max id in data that is being loaded
-	maxID := 0
-	for _, e := range entries {
-		if e.ID > maxID {
-			maxID = e.ID
-		}
-	}
-
-	// return pointer to the created struct
-	return &MoodTracker{
-		entries: entries,
-		entryID: maxID,
-		Storage: storage,
-	}, nil
-}
-
 func (tracker *MoodTracker) findIndexByID(ID int) (int, error) {
 	for i, entry := range tracker.entries {
 		if entry.ID == ID {
@@ -123,6 +123,8 @@ func (tracker *MoodTracker) GetEntries() []domain.MoodEntry {
 func (tracker *MoodTracker) AddEntry(entry domain.MoodEntry) error {
 	tracker.mu.Lock()
 	defer tracker.mu.Unlock()
+
+	entry = cloneEntry(entry)
 
 	backup := tracker.createTrackerBackup()
 
