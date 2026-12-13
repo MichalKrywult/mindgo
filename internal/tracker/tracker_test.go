@@ -237,7 +237,7 @@ func TestEditEntryByID(t *testing.T) {
 	}
 }
 
-func RemoveEntryByID(t *testing.T) {
+func TestRemoveEntryByID(t *testing.T) {
 
 	tests := []struct {
 		name            string
@@ -343,6 +343,11 @@ func TestCreatingTrackerBackup(t *testing.T) {
 
 	backup := tracker.createTrackerBackup()
 
+	tracker.entries[0].Tags[0] = "new"
+	if backup.entries[0].Tags[0] != "test1" {
+		t.Errorf("modifying original changed backup, expected Tag %s, got %s", "test1", backup.entries[0].Tags[0])
+	}
+
 	err = tracker.EditEntryByID(1, entry2)
 	if err != nil {
 		t.Fatalf("unexpected error when editing entry: %v", err)
@@ -365,7 +370,7 @@ func TestCreatingTrackerBackup(t *testing.T) {
 		t.Errorf("expected entryID %d, got %d", 1, backup.entryID)
 	}
 
-	entry.Tags[0] = "new"
+	entry.Tags[0] = "new2"
 	if backup.entries[0].Tags[0] != "test1" {
 		t.Errorf("modifying original changed backup, expected Tag %s, got %s", "test1", backup.entries[0].Tags[0])
 	}
