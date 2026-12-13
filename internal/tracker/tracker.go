@@ -35,6 +35,16 @@ type backupMoodTracker struct {
 	entryID int
 }
 
+// always use deep copy to prevent possible modifications
+func cloneEntry(entry domain.MoodEntry) domain.MoodEntry {
+	clonedEntry := entry
+
+	clonedEntry.Tags = make([]string, len(entry.Tags))
+	copy(clonedEntry.Tags, entry.Tags)
+
+	return clonedEntry
+}
+
 func (tracker *MoodTracker) createTrackerBackup() backupMoodTracker {
 	backupEntries := make([]domain.MoodEntry, len(tracker.entries))
 	copy(backupEntries, tracker.entries)

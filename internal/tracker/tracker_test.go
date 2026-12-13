@@ -58,14 +58,14 @@ func TestAddEntryDoesNotShareInputTags(t *testing.T) {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}
 
-	entry.Tags[0]="modified"
+	entry.Tags[0] = "modified"
 
-	entries:= tracker.GetEntries()
-	if len(tracker.entries) != 1 {
-		t.Fatalf("expected 1 entry, got %d", len(tracker.entries))
+	entries := tracker.GetEntries()
+	if len(entries) != 1 {
+		t.Fatalf("expected 1 entry, got %d", len(entries))
 	}
 
-	if entries[0].Tags[0]!="original"{
+	if entries[0].Tags[0] != "original" {
 		t.Errorf("expected tag to be %q, got %s", "original", tracker.entries[0].Tags[0])
 	}
 }
