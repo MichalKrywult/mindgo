@@ -237,6 +237,38 @@ func TestEditEntryByID(t *testing.T) {
 	}
 }
 
+func TestEditEntryDoesNotShareInputTags(t *testing.T) {
+	tracker, err := NewMoodTracker(&testutil.MockStorage{})
+	if err != nil {
+		t.Fatalf("failed to create tracker: %v", err)
+	}
+
+	now := time.Now()
+	entry := domain.MoodEntry{Mood: 2, Date: now, Note: "old", Tags: []string{"original", "test1"}}
+
+	err = tracker.AddEntry(entry)
+	if err != nil {
+		t.Fatalf("unexpected error when adding entry: %v", err)
+	}
+
+	entry2 := domain.MoodEntry{Mood: 2, Date: now, Note: "new", Tags: []string{"modified", "test2"}}
+
+	err = tracker.EditEntryByID(1, entry2)
+	if err != nil {
+		t.Fatalf("unexpected error when editing entry: %v", err)
+	}
+
+	entry2.Tags[0] = "failed"
+
+	entries := tracker.GetEntries()
+	if len(entries) != 1 {
+		t.Fatalf("expected 1 entry, got %d", len(entries))
+	}
+
+	if entries[0].Tags[0] != "modified" {
+		t.Errorf("expected tag to be %q, got %s", "modified", tracker.entries[0].Tags[0])
+	}
+}
 func TestRemoveEntryByID(t *testing.T) {
 
 	tests := []struct {
