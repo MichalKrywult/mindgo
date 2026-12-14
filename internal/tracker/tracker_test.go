@@ -383,7 +383,7 @@ func TestRestoringTrackerBackup(t *testing.T) {
 	}
 
 	entry := domain.MoodEntry{Mood: 8, Note: "Test", Tags: []string{"test1", "test2"}}
-	entry2 := domain.MoodEntry{Mood: 2, Note: "Test2", Tags: []string{"test3, test4"}}
+	entry2 := domain.MoodEntry{Mood: 2, Note: "Test2", Tags: []string{"test3", "test4"}}
 
 	err = tracker.AddEntry(entry)
 	if err != nil {
@@ -422,6 +422,11 @@ func TestRestoringTrackerBackup(t *testing.T) {
 
 	if !reflect.DeepEqual(tracker.entries[0].Tags, entry.Tags) {
 		t.Errorf("expected tags %v, got %v", entry.Tags, tracker.entries[0].Tags)
+	}
+
+	backup.entries[0].Tags[0] = "modified"
+	if tracker.entries[0].Tags[0] != "test1" {
+		t.Errorf("original was changed via backup, expected: %q got: %q instead", "test1", tracker.entries[0].Tags[0])
 	}
 }
 
