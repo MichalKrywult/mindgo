@@ -145,6 +145,8 @@ func (tracker *MoodTracker) EditEntryByID(ID int, newEntry domain.MoodEntry) err
 	tracker.mu.Lock()
 	defer tracker.mu.Unlock()
 
+	newEntry = cloneEntry(newEntry)
+
 	index, err := tracker.findIndexByID(ID)
 	if err != nil {
 		return err
