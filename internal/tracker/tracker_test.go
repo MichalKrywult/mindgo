@@ -1,6 +1,7 @@
 package tracker
 
 import (
+	"errors"
 	"reflect"
 	"testing"
 	"time"
@@ -71,7 +72,9 @@ func TestAddEntryDoesNotShareInputTags(t *testing.T) {
 }
 
 func TestAddEntryStorageError(t *testing.T) {
-	tracker, err := NewMoodTracker(&testutil.SaveErrorStorage{})
+
+	expectedErr := errors.New("simulated write failure")
+	tracker, err := NewMoodTracker(&testutil.MockStorage{SaveErr: expectedErr})
 	if err != nil {
 		t.Fatalf("failed to create tracker: %v", err)
 	}
