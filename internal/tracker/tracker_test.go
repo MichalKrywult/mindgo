@@ -532,3 +532,95 @@ func TestRemoveAllEntries(t *testing.T) {
 		t.Errorf("length of tracker.entries is not equal to 0")
 	}
 }
+
+func TestRemoveEntryStorageError(t *testing.T) {
+
+	mock := &testutil.MockStorage{}
+	tracker, err := NewMoodTracker(mock)
+	if err != nil {
+		t.Fatalf("failed to create tracker: %v", err)
+	}
+
+	now := time.Now()
+	entry := domain.MoodEntry{Mood: 2, Date: now, Note: "old", Tags: []string{"original", "test1"}}
+	entry2 := domain.MoodEntry{Mood: 8, Date: now, Note: "old", Tags: []string{"original", "test2"}}
+	entry3 := domain.MoodEntry{Mood: 9, Date: now, Note: "old", Tags: []string{"original", "test3"}}
+
+	err = tracker.AddEntry(entry)
+	if err != nil {
+		t.Fatalf("unexpected error when adding entry: %v", err)
+	}
+
+	err = tracker.AddEntry(entry2)
+	if err != nil {
+		t.Fatalf("unexpected error when adding entry: %v", err)
+	}
+
+	err = tracker.AddEntry(entry3)
+	if err != nil {
+		t.Fatalf("unexpected error when adding entry: %v", err)
+	}
+
+	oldEntries := tracker.GetEntries()
+	oldID := tracker.entryID
+
+	expectedErr := errors.New("simulated write failure")
+	mock.SaveErr = expectedErr
+
+	err = tracker.RemoveEntryByID(2)
+	if !errors.Is(err, expectedErr) {
+		t.Errorf("unexpected error when removing entry, expected: %v, got: %v instead", expectedErr, err)
+	}
+
+	actualEntries := tracker.GetEntries()
+	if !reflect.DeepEqual(actualEntries, oldEntries) {
+		t.Errorf("loaded data mismatch:\nwant: %+v\ngot:  %+v", oldEntries, actualEntries)
+	}
+
+	if oldID != tracker.entryID {
+		t.Errorf("loaded entryID value mismatch, expected: %d got: %d instead", oldID, tracker.entryID)
+	}
+}
+
+func TestRemoveAllEntriesStorageError(t *testing.T) {
+
+	mock := &testutil.MockStorage{}
+	tracker, err := NewMoodTracker(mock)
+	if err != nil {
+		t.Fatalf("failed to create tracker: %v", err)
+	}
+
+	now := time.Now()
+	entry := domain.MoodEntry{Mood: 2, Date: now, Note: "old", Tags: []string{"original", "test1"}}
+	entry2 := domain.MoodEntry{Mood: 8, Date: now, Note: "old", Tags: []string{"original", "test2"}}
+
+	err = tracker.AddEntry(entry)
+	if err != nil {
+		t.Fatalf("unexpected error when adding entry: %v", err)
+	}
+
+	err = tracker.AddEntry(entry2)
+	if err != nil {
+		t.Fatalf("unexpected error when adding entry: %v", err)
+	}
+
+	oldEntries := tracker.GetEntries()
+	oldID := tracker.entryID
+
+	expectedErr := errors.New("simulated write failure")
+	mock.SaveErr = expectedErr
+
+	err = tracker.RemoveAllEntries()
+	if !errors.Is(err, expectedErr) {
+		t.Errorf("unexpected error when removing all entries, expected: %v, got: %v instead", expectedErr, err)
+	}
+
+	actualEntries := tracker.GetEntries()
+	if !reflect.DeepEqual(actualEntries, oldEntries) {
+		t.Errorf("loaded data mismatch:\nwant: %+v\ngot:  %+v", oldEntries, actualEntries)
+	}
+
+	if oldID != tracker.entryID {
+		t.Errorf("loaded entryID value mismatch, expected: %d got: %d instead", oldID, tracker.entryID)
+	}
+}
