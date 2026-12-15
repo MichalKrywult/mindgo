@@ -68,6 +68,16 @@ func cloneEntry(entry domain.MoodEntry) domain.MoodEntry {
 	return clonedEntry
 }
 
+func cloneEntries(entries []domain.MoodEntry) []domain.MoodEntry {
+
+	clonedEntries := make([]domain.MoodEntry, len(entries))
+	for i, entry := range entries {
+		clonedEntries[i] = cloneEntry(entry)
+	}
+
+	return clonedEntries
+}
+
 func (tracker *MoodTracker) createTrackerBackup() backupMoodTracker {
 	backupEntries := make([]domain.MoodEntry, len(tracker.entries))
 	copy(backupEntries, tracker.entries)
