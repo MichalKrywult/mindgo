@@ -272,6 +272,51 @@ func TestEditEntryDoesNotShareInputTags(t *testing.T) {
 		t.Errorf("expected tag to be %q, got %s", "modified", tracker.entries[0].Tags[0])
 	}
 }
+
+func TestEditEntryStorageError(t *testing.T) {
+
+	mock := &testutil.MockStorage{}
+	tracker, err := NewMoodTracker(mock)
+	if err != nil {
+		t.Fatalf("failed to create tracker: %v", err)
+	}
+
+	now := time.Now()
+	entry := domain.MoodEntry{Mood: 2, Date: now, Note: "old", Tags: []string{"original", "test1"}}
+	entry2 := domain.MoodEntry{Mood: 8, Date: now, Note: "old", Tags: []string{"original", "test2"}}
+
+	err = tracker.AddEntry(entry)
+	if err != nil {
+		t.Fatalf("unexpected error when adding entry: %v", err)
+	}
+
+	err = tracker.AddEntry(entry2)
+	if err != nil {
+		t.Fatalf("unexpected error when adding entry: %v", err)
+	}
+
+	oldEntries := tracker.GetEntries()
+	oldID := tracker.entryID
+
+	expectedErr := errors.New("simulated write failure")
+	mock.SaveErr = expectedErr
+
+	newEntry := domain.MoodEntry{Mood: 9, Date: now, Note: "new", Tags: []string{"modified", "test3"}}
+	err = tracker.EditEntryByID(2, newEntry)
+	if !errors.Is(err, expectedErr) {
+		t.Errorf("unexpected error when editing entry, expected: %v, got: %v instead", expectedErr, err)
+	}
+
+	actualEntries := tracker.GetEntries()
+	if !reflect.DeepEqual(actualEntries, oldEntries) {
+		t.Errorf("loaded data mismatch:\nwant: %+v\ngot:  %+v", oldEntries, actualEntries)
+	}
+
+	if oldID != tracker.entryID {
+		t.Errorf("loaded entryID value mismatch, expected: %d got: %d instead", oldID, tracker.entryID)
+	}
+}
+
 func TestRemoveEntryByID(t *testing.T) {
 
 	tests := []struct {
