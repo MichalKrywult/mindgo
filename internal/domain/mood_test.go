@@ -104,3 +104,74 @@ func TestNewMoodEntry(t *testing.T) {
 		})
 	}
 }
+
+func TestMoodEntryClone(t *testing.T) {
+	now := time.Now()
+
+	tests := []struct {
+		name     string
+		wantMood int
+		wantNote string
+		wantTags []string
+	}{
+		{
+			name:     "valid mood",
+			wantMood: 5,
+			wantNote: "Test note",
+			wantTags: []string{"test"},
+		},
+		{
+			name:     "empty note",
+			wantMood: 5,
+			wantNote: "",
+			wantTags: []string{"test"},
+		},
+		{
+			name:     "empty tags",
+			wantMood: 5,
+			wantNote: "Test note",
+			wantTags: []string{},
+		},
+		{
+			name:     "nil tags",
+			wantMood: 5,
+			wantNote: "Test note",
+			wantTags: nil,
+		},
+		{
+			name:     "multiple tags",
+			wantMood: 8,
+			wantNote: "Multiple tags test",
+			wantTags: []string{"work", "health", "personal"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			entry, err := NewMoodEntry(tt.wantMood, now, tt.wantNote, tt.wantTags)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+
+			clonedEntry := CloneEntry(entry)
+
+			if clonedEntry.Mood != tt.wantMood {
+				t.Errorf("got mood %d, want %d", entry.Mood, tt.wantMood)
+			}
+
+			if clonedEntry.Note != tt.wantNote {
+				t.Errorf("got note %q, want %q", entry.Note, tt.wantNote)
+			}
+
+			if len(clonedEntry.Tags) != len(tt.wantTags) {
+				t.Fatalf("got tags %v, want %v", entry.Tags, tt.wantTags)
+			}
+
+			for i, tag := range tt.wantTags {
+				if clonedEntry.Tags[i] != tag {
+					t.Errorf("got tag %q at index %d, want %q", entry.Tags[i], i, tag)
+				}
+			}
+		})
+	}
+}
