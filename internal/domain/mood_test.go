@@ -175,3 +175,28 @@ func TestMoodEntryClone(t *testing.T) {
 		})
 	}
 }
+
+func TestMoodEntryCloneIndependence(t *testing.T) {
+	entry, err := NewMoodEntry(5, time.Now(), "original", []string{"work", "health"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	clonedEntry := CloneEntry(entry)
+
+	clonedEntry.Mood = 10
+	clonedEntry.Note = "modified"
+	clonedEntry.Tags[0] = "modified"
+
+	if entry.Mood != 5 {
+		t.Errorf("original mood changed to %d, want 5", entry.Mood)
+	}
+
+	if entry.Note != "original" {
+		t.Errorf("original note changed to %q, want %q", entry.Note, "Test note")
+	}
+
+	if entry.Tags[0] != "work" {
+		t.Errorf("original tag changed to %q, want %q", entry.Tags[0], "work")
+	}
+}
