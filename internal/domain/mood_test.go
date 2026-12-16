@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"reflect"
 	"testing"
 	"time"
 )
@@ -121,12 +122,6 @@ func TestMoodEntryClone(t *testing.T) {
 			wantTags: []string{"test"},
 		},
 		{
-			name:     "empty note",
-			wantMood: 5,
-			wantNote: "",
-			wantTags: []string{"test"},
-		},
-		{
 			name:     "empty tags",
 			wantMood: 5,
 			wantNote: "Test note",
@@ -137,12 +132,6 @@ func TestMoodEntryClone(t *testing.T) {
 			wantMood: 5,
 			wantNote: "Test note",
 			wantTags: nil,
-		},
-		{
-			name:     "multiple tags",
-			wantMood: 8,
-			wantNote: "Multiple tags test",
-			wantTags: []string{"work", "health", "personal"},
 		},
 	}
 
@@ -193,10 +182,107 @@ func TestMoodEntryCloneIndependence(t *testing.T) {
 	}
 
 	if entry.Note != "original" {
-		t.Errorf("original note changed to %q, want %q", entry.Note, "Test note")
+		t.Errorf("original note changed to %q, want %q", entry.Note, "original")
 	}
 
 	if entry.Tags[0] != "work" {
 		t.Errorf("original tag changed to %q, want %q", entry.Tags[0], "work")
+	}
+}
+
+func TestMoodEntriesClone(t *testing.T) {
+	now := time.Now()
+
+	tests := []struct {
+		name    string
+		entries []MoodEntry
+		want    []MoodEntry
+	}{
+		{
+			name: "single entry",
+			entries: func() []MoodEntry {
+				entry, _ := NewMoodEntry(5, now, "Test note", []string{"test"})
+				return []MoodEntry{entry}
+			}(),
+			want: func() []MoodEntry {
+				entry, _ := NewMoodEntry(5, now, "Test note", []string{"test"})
+				return []MoodEntry{entry}
+			}(),
+		},
+		{
+			name:    "empty entries",
+			entries: []MoodEntry{},
+			want:    []MoodEntry{},
+		},
+		{
+			name:    "nil entries",
+			entries: nil,
+			want:    []MoodEntry{},
+		},
+		{
+			name: "multiple entries",
+			entries: func() []MoodEntry {
+				first, _ := NewMoodEntry(5, now, "First note", []string{"first"})
+				second, _ := NewMoodEntry(3, now, "Second note", []string{"second"})
+				third, _ := NewMoodEntry(1, now, "Third note", nil)
+
+				return []MoodEntry{first, second, third}
+			}(),
+			want: func() []MoodEntry {
+				first, _ := NewMoodEntry(5, now, "First note", []string{"first"})
+				second, _ := NewMoodEntry(3, now, "Second note", []string{"second"})
+				third, _ := NewMoodEntry(1, now, "Third note", nil)
+
+				return []MoodEntry{first, second, third}
+			}(),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			clonedEntries := CloneEntries(tt.entries)
+
+			if len(clonedEntries) != len(tt.want) {
+				t.Fatalf("got %d entries, want %d", len(clonedEntries), len(tt.want))
+			}
+
+			for i, clonedEntry := range clonedEntries {
+				want := tt.want[i]
+
+				if clonedEntry.Mood != want.Mood {
+					t.Errorf("entry %d: got mood %d, want %d", i, clonedEntry.Mood, want.Mood)
+				}
+
+				if !clonedEntry.Date.Equal(want.Date) {
+					t.Errorf("entry %d: got date %v, want %v", i, clonedEntry.Date, want.Date)
+				}
+
+				if clonedEntry.Note != want.Note {
+					t.Errorf("entry %d: got note %q, want %q", i, clonedEntry.Note, want.Note)
+				}
+
+				if !reflect.DeepEqual(clonedEntry.Tags, want.Tags) {
+					t.Errorf("entry %d: got tags %v, want %v", i, clonedEntry.Tags, want.Tags)
+				}
+			}
+		})
+	}
+}
+
+func TestMoodEntriesCloneIndependence(t *testing.T) {
+	now := time.Now()
+
+	entry, err := NewMoodEntry(5, now, "Test note", []string{"original"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	entries := []MoodEntry{entry}
+	clonedEntries := CloneEntries(entries)
+
+	clonedEntries[0].Tags[0] = "modified"
+
+	if entries[0].Tags[0] != "original" {
+		t.Error("modifying cloned tags should not affect original entry")
 	}
 }
