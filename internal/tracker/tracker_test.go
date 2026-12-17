@@ -19,7 +19,7 @@ func TestAddEntry(t *testing.T) {
 	now := time.Now()
 	entry := domain.MoodEntry{Mood: 2, Date: now, Note: "Test", Tags: []string{"test1", "test2"}}
 
-	err = tracker.AddEntry(entry)
+	_, err = tracker.AddEntry(entry)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}
@@ -54,7 +54,7 @@ func TestAddEntryDoesNotShareInputTags(t *testing.T) {
 	now := time.Now()
 	entry := domain.MoodEntry{Mood: 2, Date: now, Note: "Test", Tags: []string{"original", "test2"}}
 
-	err = tracker.AddEntry(entry)
+	_, err = tracker.AddEntry(entry)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}
@@ -82,7 +82,7 @@ func TestAddEntryStorageError(t *testing.T) {
 	now := time.Now()
 	entry := domain.MoodEntry{Mood: 2, Date: now, Note: "Test", Tags: []string{"test1", "test2"}}
 
-	err = tracker.AddEntry(entry)
+	_, err = tracker.AddEntry(entry)
 	if err == nil {
 		t.Fatalf("expected an error when adding an entry")
 	}
@@ -104,12 +104,12 @@ func TestGetEntries(t *testing.T) {
 
 	entry := domain.MoodEntry{Mood: 2, Date: time.Now(), Note: "Test", Tags: []string{"test", "test2"}}
 
-	err = tracker.AddEntry(entry)
+	_, err = tracker.AddEntry(entry)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}
 
-	err = tracker.AddEntry(entry)
+	_, err = tracker.AddEntry(entry)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}
@@ -249,7 +249,7 @@ func TestEditEntryDoesNotShareInputTags(t *testing.T) {
 	now := time.Now()
 	entry := domain.MoodEntry{Mood: 2, Date: now, Note: "old", Tags: []string{"original", "test1"}}
 
-	err = tracker.AddEntry(entry)
+	_, err = tracker.AddEntry(entry)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}
@@ -285,12 +285,12 @@ func TestEditEntryStorageError(t *testing.T) {
 	entry := domain.MoodEntry{Mood: 2, Date: now, Note: "old", Tags: []string{"original", "test1"}}
 	entry2 := domain.MoodEntry{Mood: 8, Date: now, Note: "old", Tags: []string{"original", "test2"}}
 
-	err = tracker.AddEntry(entry)
+	_, err = tracker.AddEntry(entry)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}
 
-	err = tracker.AddEntry(entry2)
+	_, err = tracker.AddEntry(entry2)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}
@@ -416,7 +416,7 @@ func TestCreatingTrackerBackup(t *testing.T) {
 	entry := domain.MoodEntry{Mood: 8, Note: "Test", Tags: []string{"test1", "test2"}}
 	entry2 := domain.MoodEntry{Mood: 2, Note: "Test2", Tags: []string{"test3", "test4"}}
 
-	err = tracker.AddEntry(entry)
+	_, err = tracker.AddEntry(entry)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}
@@ -433,7 +433,7 @@ func TestCreatingTrackerBackup(t *testing.T) {
 		t.Fatalf("unexpected error when editing entry: %v", err)
 	}
 
-	err = tracker.AddEntry(entry2)
+	_, err = tracker.AddEntry(entry2)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}
@@ -465,7 +465,7 @@ func TestRestoringTrackerBackup(t *testing.T) {
 	entry := domain.MoodEntry{Mood: 8, Note: "Test", Tags: []string{"test1", "test2"}}
 	entry2 := domain.MoodEntry{Mood: 2, Note: "Test2", Tags: []string{"test3", "test4"}}
 
-	err = tracker.AddEntry(entry)
+	_, err = tracker.AddEntry(entry)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}
@@ -477,7 +477,7 @@ func TestRestoringTrackerBackup(t *testing.T) {
 		t.Fatalf("unexpected error when editing entry: %v", err)
 	}
 
-	err = tracker.AddEntry(entry2)
+	_, err = tracker.AddEntry(entry2)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}
@@ -546,17 +546,17 @@ func TestRemoveEntryStorageError(t *testing.T) {
 	entry2 := domain.MoodEntry{Mood: 8, Date: now, Note: "old", Tags: []string{"original", "test2"}}
 	entry3 := domain.MoodEntry{Mood: 9, Date: now, Note: "old", Tags: []string{"original", "test3"}}
 
-	err = tracker.AddEntry(entry)
+	_, err = tracker.AddEntry(entry)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}
 
-	err = tracker.AddEntry(entry2)
+	entry, err = tracker.AddEntry(entry2)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}
 
-	err = tracker.AddEntry(entry3)
+	_, err = tracker.AddEntry(entry3)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}
@@ -594,12 +594,12 @@ func TestRemoveAllEntriesStorageError(t *testing.T) {
 	entry := domain.MoodEntry{Mood: 2, Date: now, Note: "old", Tags: []string{"original", "test1"}}
 	entry2 := domain.MoodEntry{Mood: 8, Date: now, Note: "old", Tags: []string{"original", "test2"}}
 
-	err = tracker.AddEntry(entry)
+	_, err = tracker.AddEntry(entry)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}
 
-	err = tracker.AddEntry(entry2)
+	_, err = tracker.AddEntry(entry2)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}

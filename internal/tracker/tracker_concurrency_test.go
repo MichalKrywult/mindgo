@@ -32,7 +32,8 @@ func TestConcurrentAddEntry(t *testing.T) {
 				Tags: []string{"test"},
 			}
 
-			if err := tracker.AddEntry(entry); err != nil {
+			_, err := tracker.AddEntry(entry)
+			if err != nil {
 				t.Errorf("failed to add entry: %v", err)
 			}
 		}(i)
@@ -103,7 +104,8 @@ func TestConcurrentAddAndGetEntries(t *testing.T) {
 				Tags: []string{"test"},
 			}
 
-			if err := tracker.AddEntry(entry); err != nil {
+			_, err := tracker.AddEntry(entry)
+			if err != nil {
 				t.Errorf("failed to add entry: %v", err)
 			}
 		}(i)
@@ -198,7 +200,8 @@ func TestConcurrentEditEntry(t *testing.T) {
 			Tags: []string{"original"},
 		}
 
-		if err := tracker.AddEntry(entry); err != nil {
+		_, err := tracker.AddEntry(entry)
+		if err != nil {
 			t.Fatalf("failed to add entry: %v", err)
 		}
 	}
@@ -286,7 +289,8 @@ func TestConcurrentEditEntryAndGetEntries(t *testing.T) {
 			Tags: []string{"original"},
 		}
 
-		if err := tracker.AddEntry(entry); err != nil {
+		_, err := tracker.AddEntry(entry)
+		if err != nil {
 			t.Fatalf("failed to add entry: %v", err)
 		}
 	}
@@ -379,7 +383,8 @@ func TestConcurrentRemoveEntry(t *testing.T) {
 			Tags: []string{"original"},
 		}
 
-		if err := tracker.AddEntry(entry); err != nil {
+		_, err := tracker.AddEntry(entry)
+		if err != nil {
 			t.Fatalf("failed to add entry: %v", err)
 		}
 	}
@@ -437,7 +442,8 @@ func TestConcurrentRemoveEntryAndGetEntries(t *testing.T) {
 			Tags: []string{"original"},
 		}
 
-		if err := tracker.AddEntry(entry); err != nil {
+		_, err := tracker.AddEntry(entry)
+		if err != nil {
 			t.Fatalf("failed to add entry: %v", err)
 		}
 	}
@@ -507,7 +513,8 @@ func TestConcurrentRemoveAllEntries(t *testing.T) {
 			Tags: []string{"original"},
 		}
 
-		if err := tracker.AddEntry(entry); err != nil {
+		_, err := tracker.AddEntry(entry)
+		if err != nil {
 			t.Fatalf("failed to add entry: %v", err)
 		}
 	}
@@ -551,7 +558,8 @@ func TestConcurrentRemoveAllEntriesAndGetEntries(t *testing.T) {
 			Tags: []string{"original"},
 		}
 
-		if err := tracker.AddEntry(entry); err != nil {
+		_, err := tracker.AddEntry(entry)
+		if err != nil {
 			t.Fatalf("failed to add entry: %v", err)
 		}
 	}

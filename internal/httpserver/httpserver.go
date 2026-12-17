@@ -16,7 +16,7 @@ type HTTPServer struct {
 
 type entryProvider interface {
 	GetEntries() []domain.MoodEntry
-	AddEntry(domain.MoodEntry) error
+	AddEntry(domain.MoodEntry) (domain.MoodEntry, error)
 }
 
 func NewHTTPServer(provider entryProvider) *HTTPServer {
@@ -94,7 +94,7 @@ func (server *HTTPServer) createEntry(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = server.provider.AddEntry(entry)
+	_, err = server.provider.AddEntry(entry)
 	if err != nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return

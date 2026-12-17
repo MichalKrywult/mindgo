@@ -88,7 +88,7 @@ func (tracker *MoodTracker) GetEntries() []domain.MoodEntry {
 	return entries
 }
 
-func (tracker *MoodTracker) AddEntry(entry domain.MoodEntry) error {
+func (tracker *MoodTracker) AddEntry(entry domain.MoodEntry) (domain.MoodEntry, error) {
 	tracker.mu.Lock()
 	defer tracker.mu.Unlock()
 
@@ -103,10 +103,10 @@ func (tracker *MoodTracker) AddEntry(entry domain.MoodEntry) error {
 	err := tracker.save()
 	if err != nil {
 		tracker.restoreTrackerFromBackup(backup)
-		return err
+		return domain.MoodEntry{}, err
 	}
 
-	return nil
+	return entry, nil
 }
 
 func (tracker *MoodTracker) EditEntryByID(ID int, newEntry domain.MoodEntry) error {

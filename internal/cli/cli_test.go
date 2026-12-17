@@ -27,7 +27,10 @@ func TestIsIndexValid(t *testing.T) {
 	}
 
 	entry := domain.MoodEntry{Mood: 5, Date: time.Now(), Note: "Test"}
-	_ = tracker.AddEntry(entry)
+	_, err = tracker.AddEntry(entry)
+	if err != nil {
+		t.Fatalf("failed to add entry: %v", err)
+	}
 
 	if !cli.isIndexValid(0) {
 		t.Error("expected isIndexValid(0) to be true")
@@ -167,7 +170,7 @@ func TestCLI(t *testing.T) {
 			}
 
 			for _, entry := range tt.initialEntries {
-				err := tracker.AddEntry(entry)
+				_, err := tracker.AddEntry(entry)
 				if err != nil {
 					t.Fatalf("failed to add initial entry: %v", err)
 				}

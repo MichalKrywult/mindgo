@@ -22,13 +22,13 @@ func (m mockProvider) GetEntries() []domain.MoodEntry {
 	return m.entries
 }
 
-func (m *mockProvider) AddEntry(addEntry domain.MoodEntry) error {
+func (m *mockProvider) AddEntry(addEntry domain.MoodEntry) (domain.MoodEntry, error) {
 	if m.addErr != nil {
-		return m.addErr
+		return domain.MoodEntry{}, m.addErr
 	}
 
 	m.entries = append(m.entries, addEntry)
-	return nil
+	return addEntry, nil
 }
 
 func TestRouting(t *testing.T) {
