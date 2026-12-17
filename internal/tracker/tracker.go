@@ -92,21 +92,24 @@ func (tracker *MoodTracker) AddEntry(entry domain.MoodEntry) (domain.MoodEntry, 
 	tracker.mu.Lock()
 	defer tracker.mu.Unlock()
 
-	entry = domain.CloneEntry(entry)
-
 	backup := tracker.createTrackerBackup()
 
 	tracker.entryID++
+
 	entry.ID = tracker.entryID
 
-	tracker.entries = append(tracker.entries, entry)
+	storedEntry := domain.CloneEntry(entry)   // seperate clone of the entry in the storage
+	returnedEntry := domain.CloneEntry(entry) // and the one that is returned
+
+	tracker.entries = append(tracker.entries, storedEntry)
+
 	err := tracker.save()
 	if err != nil {
 		tracker.restoreTrackerFromBackup(backup)
 		return domain.MoodEntry{}, err
 	}
 
-	return entry, nil
+	return returnedEntry, nil
 }
 
 func (tracker *MoodTracker) EditEntryByID(ID int, newEntry domain.MoodEntry) error {
