@@ -6,9 +6,15 @@ import "github.com/MichalKrywult/mindgo/internal/domain"
 // it remembers last state of storage
 type MockStorage struct {
 	entries []domain.MoodEntry
+	SaveErr error
 }
 
 func (m *MockStorage) Save(entries []domain.MoodEntry) error {
+
+	if m.SaveErr != nil {
+		return m.SaveErr
+	}
+
 	m.entries = make([]domain.MoodEntry, len(entries))
 
 	for i, entry := range entries {

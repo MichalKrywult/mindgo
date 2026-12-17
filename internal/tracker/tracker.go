@@ -35,32 +35,6 @@ type backupMoodTracker struct {
 	entryID int
 }
 
-func (tracker *MoodTracker) createTrackerBackup() backupMoodTracker {
-	backupEntries := make([]domain.MoodEntry, len(tracker.entries))
-	copy(backupEntries, tracker.entries)
-
-	for i := range len(tracker.entries) {
-		backupEntries[i].Tags = make([]string, len(tracker.entries[i].Tags))
-		copy(backupEntries[i].Tags, tracker.entries[i].Tags)
-	}
-
-	backupEntryID := tracker.entryID
-	return backupMoodTracker{entries: backupEntries, entryID: backupEntryID}
-}
-
-func (tracker *MoodTracker) restoreTrackerFromBackup(backup backupMoodTracker) {
-	tracker.entries = make([]domain.MoodEntry, len(backup.entries))
-
-	for i, entry := range backup.entries {
-		tracker.entries[i] = entry
-
-		tracker.entries[i].Tags = make([]string, len(entry.Tags))
-		copy(tracker.entries[i].Tags, entry.Tags)
-	}
-
-	tracker.entryID = backup.entryID
-}
-
 func NewMoodTracker(storage storage.Storage) (*MoodTracker, error) {
 	// read data from the file
 	entries, err := storage.Load()
@@ -84,6 +58,17 @@ func NewMoodTracker(storage storage.Storage) (*MoodTracker, error) {
 	}, nil
 }
 
+func (tracker *MoodTracker) createTrackerBackup() backupMoodTracker {
+	backupEntries := domain.CloneEntries(tracker.entries)
+	backupEntryID := tracker.entryID
+	return backupMoodTracker{entries: backupEntries, entryID: backupEntryID}
+}
+
+func (tracker *MoodTracker) restoreTrackerFromBackup(backup backupMoodTracker) {
+	tracker.entries = domain.CloneEntries(backup.entries)
+	tracker.entryID = backup.entryID
+}
+
 func (tracker *MoodTracker) findIndexByID(ID int) (int, error) {
 	for i, entry := range tracker.entries {
 		if entry.ID == ID {
@@ -98,40 +83,40 @@ func (tracker *MoodTracker) GetEntries() []domain.MoodEntry {
 	tracker.mu.Lock()
 	defer tracker.mu.Unlock()
 
-	entries := make([]domain.MoodEntry, len(tracker.entries))
-	copy(entries, tracker.entries)
-
-	for i := range entries {
-		entries[i].Tags = make([]string, len(tracker.entries[i].Tags))
-		copy(entries[i].Tags, tracker.entries[i].Tags)
-	}
-	// each Tag set in entry has its own make/copy
+	entries := domain.CloneEntries(tracker.entries)
 
 	return entries
 }
 
-func (tracker *MoodTracker) AddEntry(entry domain.MoodEntry) error {
+func (tracker *MoodTracker) AddEntry(entry domain.MoodEntry) (domain.MoodEntry, error) {
 	tracker.mu.Lock()
 	defer tracker.mu.Unlock()
 
 	backup := tracker.createTrackerBackup()
 
 	tracker.entryID++
+
 	entry.ID = tracker.entryID
 
-	tracker.entries = append(tracker.entries, entry)
+	storedEntry := domain.CloneEntry(entry)   // seperate clone of the entry in the storage
+	returnedEntry := domain.CloneEntry(entry) // and the one that is returned
+
+	tracker.entries = append(tracker.entries, storedEntry)
+
 	err := tracker.save()
 	if err != nil {
 		tracker.restoreTrackerFromBackup(backup)
-		return err
+		return domain.MoodEntry{}, err
 	}
 
-	return nil
+	return returnedEntry, nil
 }
 
 func (tracker *MoodTracker) EditEntryByID(ID int, newEntry domain.MoodEntry) error {
 	tracker.mu.Lock()
 	defer tracker.mu.Unlock()
+
+	newEntry = domain.CloneEntry(newEntry)
 
 	index, err := tracker.findIndexByID(ID)
 	if err != nil {

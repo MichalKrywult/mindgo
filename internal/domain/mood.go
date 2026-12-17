@@ -41,3 +41,22 @@ func NewMoodEntry(mood int, date time.Time, note string, tags []string) (MoodEnt
 	moodEntry := MoodEntry{Mood: mood, Date: date, Note: note, Tags: copyTags}
 	return moodEntry, nil
 }
+
+func CloneEntry(entry MoodEntry) MoodEntry {
+	clonedEntry := entry
+
+	clonedEntry.Tags = make([]string, len(entry.Tags))
+	copy(clonedEntry.Tags, entry.Tags)
+
+	return clonedEntry
+}
+
+func CloneEntries(entries []MoodEntry) []MoodEntry {
+
+	clonedEntries := make([]MoodEntry, len(entries))
+	for i, entry := range entries {
+		clonedEntries[i] = CloneEntry(entry)
+	}
+
+	return clonedEntries
+}

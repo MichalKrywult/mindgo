@@ -228,7 +228,7 @@ func (cli *CLI) handleAddEntry() error {
 		return fmt.Errorf("failed to read new entry: %w", err)
 	}
 
-	err = cli.tracker.AddEntry(entry)
+	_, err = cli.tracker.AddEntry(entry)
 	if err != nil {
 		return fmt.Errorf("failed to add entry: %w", err)
 	}
