@@ -27,7 +27,9 @@ func (m *mockProvider) AddEntry(addEntry domain.MoodEntry) (domain.MoodEntry, er
 		return domain.MoodEntry{}, m.addErr
 	}
 
+	addEntry.ID = 99 // simulate provider assigning an ID
 	m.entries = append(m.entries, addEntry)
+
 	return addEntry, nil
 }
 
@@ -186,10 +188,12 @@ func TestCreateEntry(t *testing.T) {
 		expectedEntries []domain.MoodEntry
 	}{
 		{
-			name:            "successful entry creation",
-			body:            `{"mood": 5, "date": "2026-11-27 14:30"}`,
-			expectedEntries: []domain.MoodEntry{{Mood: 5, Date: date, Tags: []string{}}},
-			expectedCode:    http.StatusCreated,
+			name: "successful entry creation",
+			body: `{"mood": 5, "date": "2026-11-27 14:30"}`,
+			expectedEntries: []domain.MoodEntry{
+				{ID: 99, Mood: 5, Date: date, Tags: []string{}},
+			},
+			expectedCode: http.StatusCreated,
 		},
 		{
 			name:         "invalid request body",
@@ -242,6 +246,21 @@ func TestCreateEntry(t *testing.T) {
 
 			if !reflect.DeepEqual(mock.entries, tt.expectedEntries) {
 				t.Errorf("expected entries %v, got %v", tt.expectedEntries, mock.entries)
+			}
+
+			if tt.expectedCode == http.StatusCreated {
+				if contentType := rec.Header().Get("Content-Type"); contentType != "application/json; charset=utf-8" {
+					t.Errorf("expected Content-Type application/json; charset=utf-8, got %v", contentType)
+				}
+
+				var response domain.MoodEntry
+				if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil {
+					t.Fatalf("invalid response JSON: %v", err)
+				}
+
+				if !reflect.DeepEqual(response, tt.expectedEntries[0]) {
+					t.Errorf("expected response %+v, got %+v", tt.expectedEntries[0], response)
+				}
 			}
 		})
 	}
