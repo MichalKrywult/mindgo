@@ -94,13 +94,25 @@ func (server *HTTPServer) createEntry(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = server.provider.AddEntry(entry)
+	createdEntry, err := server.provider.AddEntry(entry)
 	if err != nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
 	}
 
+	jsonData, err := json.Marshal(createdEntry) //preprare the data before sending the,
+	if err != nil {
+		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(http.StatusCreated)
+
+	_, err = w.Write(jsonData)
+	if err != nil {
+		return // the data wasnt returned correctly - unlucky. the header was already sent.
+	}
 }
 
 func (server *HTTPServer) getEntries(w http.ResponseWriter, r *http.Request) {
