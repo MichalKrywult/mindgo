@@ -19,33 +19,41 @@ func TestAddEntry(t *testing.T) {
 	now := time.Now()
 	entry := domain.MoodEntry{Mood: 2, Date: now, Note: "Test", Tags: []string{"test1", "test2"}}
 
-	_, err = tracker.AddEntry(entry)
+	got, err := tracker.AddEntry(entry)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
+	}
+
+	if got.ID != 1 {
+		t.Errorf("expected ID to be 1, got %d", got.ID)
+	}
+
+	if got.Mood != entry.Mood {
+		t.Errorf("expected mood to be %d, got %d", entry.Mood, got.Mood)
+	}
+
+	if !got.Date.Equal(entry.Date) {
+		t.Errorf("expected date to be %v, got %v", entry.Date, got.Date)
+	}
+
+	if got.Note != entry.Note {
+		t.Errorf("expected note to be %q, got %q", entry.Note, got.Note)
+	}
+
+	if !reflect.DeepEqual(got.Tags, entry.Tags) {
+		t.Errorf("expected tags to be %v, got %v", entry.Tags, got.Tags)
 	}
 
 	if len(tracker.entries) != 1 {
 		t.Fatalf("expected 1 entry, got %d", len(tracker.entries))
 	}
 
-	if tracker.entries[0].Mood != 2 {
-		t.Errorf("expected mood to be 2, got %d", tracker.entries[0].Mood)
-	}
-
-	if tracker.entries[0].Date != now {
-		t.Errorf("expected date to be %q, got %s", now, tracker.entries[0].Date)
-	}
-
-	if tracker.entries[0].Note != "Test" {
-		t.Errorf("expected note to be %q, got %s", "Test", tracker.entries[0].Note)
-	}
-
-	if !reflect.DeepEqual(tracker.entries[0].Tags, entry.Tags) {
-		t.Errorf("expected tags to be %v, got %v", entry.Tags, tracker.entries[0].Tags)
+	if !reflect.DeepEqual(got, tracker.entries[0]) {
+		t.Errorf("expected returned entry to match stored entry, got %+v, want %+v", got, tracker.entries[0])
 	}
 }
 
-func TestAddEntryDoesNotShareInputTags(t *testing.T) {
+func TestAddEntryDoesNotShareReturnedTags(t *testing.T) {
 	tracker, err := NewMoodTracker(&testutil.MockStorage{})
 	if err != nil {
 		t.Fatalf("failed to create tracker: %v", err)
@@ -54,12 +62,12 @@ func TestAddEntryDoesNotShareInputTags(t *testing.T) {
 	now := time.Now()
 	entry := domain.MoodEntry{Mood: 2, Date: now, Note: "Test", Tags: []string{"original", "test2"}}
 
-	_, err = tracker.AddEntry(entry)
+	got, err := tracker.AddEntry(entry)
 	if err != nil {
 		t.Fatalf("unexpected error when adding entry: %v", err)
 	}
 
-	entry.Tags[0] = "modified"
+	entry.Tags[0] = "modified input"
 
 	entries := tracker.GetEntries()
 	if len(entries) != 1 {
@@ -67,12 +75,19 @@ func TestAddEntryDoesNotShareInputTags(t *testing.T) {
 	}
 
 	if entries[0].Tags[0] != "original" {
-		t.Errorf("expected tag to be %q, got %s", "original", tracker.entries[0].Tags[0])
+		t.Errorf("expected tag to be %q, got %q", "original", entries[0].Tags[0])
+	}
+
+	got.Tags[0] = "modified returned"
+
+	entries = tracker.GetEntries()
+
+	if entries[0].Tags[0] != "original" {
+		t.Errorf("expected stored tag to remain %q, got %q", "original", entries[0].Tags[0])
 	}
 }
 
 func TestAddEntryStorageError(t *testing.T) {
-
 	expectedErr := errors.New("simulated write failure")
 	tracker, err := NewMoodTracker(&testutil.MockStorage{SaveErr: expectedErr})
 	if err != nil {
@@ -82,9 +97,17 @@ func TestAddEntryStorageError(t *testing.T) {
 	now := time.Now()
 	entry := domain.MoodEntry{Mood: 2, Date: now, Note: "Test", Tags: []string{"test1", "test2"}}
 
-	_, err = tracker.AddEntry(entry)
+	got, err := tracker.AddEntry(entry)
 	if err == nil {
 		t.Fatalf("expected an error when adding an entry")
+	}
+
+	if !errors.Is(err, expectedErr) {
+		t.Errorf("expected error %v, got %v", expectedErr, err)
+	}
+
+	if !reflect.DeepEqual(got, domain.MoodEntry{}) {
+		t.Errorf("expected empty MoodEntry, got %+v", got)
 	}
 
 	if len(tracker.entries) != 0 {
