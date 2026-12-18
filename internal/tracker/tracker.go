@@ -88,6 +88,11 @@ func (tracker *MoodTracker) GetEntries() []domain.MoodEntry {
 	return entries
 }
 
+func (tracker *MoodTracker) GetEntryByID(id int) (domain.MoodEntry, bool){
+
+	return domain.MoodEntry{}, true
+}
+
 func (tracker *MoodTracker) AddEntry(entry domain.MoodEntry) (domain.MoodEntry, error) {
 	tracker.mu.Lock()
 	defer tracker.mu.Unlock()
