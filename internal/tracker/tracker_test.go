@@ -209,6 +209,35 @@ func TestGetEntryByID(t *testing.T) {
 		})
 	}
 }
+
+func TestGetEntryByIDReturnsIndependentCopy(t *testing.T) {
+
+	initialEntry := []domain.MoodEntry{{ID: 1, Mood: 5}}
+
+	mockStorage := &testutil.MockStorage{}
+
+	err := mockStorage.Save(initialEntry)
+	if err != nil {
+		t.Fatalf("failed to save initial entries: %v", err)
+	}
+
+	tracker, err := NewMoodTracker(mockStorage)
+	if err != nil {
+		t.Fatalf("failed to create tracker: %v", err)
+	}
+
+	gotEntry, gotBool := tracker.GetEntryByID(1)
+	if gotBool != true {
+		t.Fatalf("bool value mismatch, expected %t, got %t", true, gotBool)
+	}
+
+	initialEntry[0].Mood = 1
+
+	if !reflect.DeepEqual(domain.MoodEntry{ID: 1, Mood: 5}, gotEntry) {
+		t.Errorf("modification of entry data, expected %v, got %v", domain.MoodEntry{ID: 1, Mood: 5}, gotEntry)
+	}
+}
+
 func TestGetEntries(t *testing.T) {
 	tracker, err := NewMoodTracker(&testutil.MockStorage{})
 	if err != nil {
