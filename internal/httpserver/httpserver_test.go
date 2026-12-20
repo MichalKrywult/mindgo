@@ -16,6 +16,19 @@ import (
 type mockProvider struct {
 	entries []domain.MoodEntry
 	addErr  error
+
+	entryToReturn domain.MoodEntry
+	entryFound    bool
+	receivedID    int
+	getByIDCalls  int
+}
+
+func (m *mockProvider) GetEntryByID(id int) (domain.MoodEntry, bool) {
+
+	m.receivedID = id
+	m.getByIDCalls++
+
+	return m.entryToReturn, m.entryFound
 }
 
 func (m mockProvider) GetEntries() []domain.MoodEntry {

@@ -17,6 +17,7 @@ type HTTPServer struct {
 type entryProvider interface {
 	GetEntries() []domain.MoodEntry
 	AddEntry(domain.MoodEntry) (domain.MoodEntry, error)
+	GetEntryByID(id int) (domain.MoodEntry, bool)
 }
 
 func NewHTTPServer(provider entryProvider) *HTTPServer {
