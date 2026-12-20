@@ -128,6 +128,13 @@ func TestGetEntryByID(t *testing.T) {
 		expectedBool   bool
 	}{
 		{
+			name:           "empty tracker",
+			initialEntries: []domain.MoodEntry{},
+			searchedID:     1,
+			expectedEntry:  domain.MoodEntry{},
+			expectedBool:   false,
+		},
+		{
 			name: "find first entry",
 			initialEntries: []domain.MoodEntry{
 				{ID: 1, Mood: 5},
@@ -212,7 +219,9 @@ func TestGetEntryByID(t *testing.T) {
 
 func TestGetEntryByIDReturnsIndependentCopy(t *testing.T) {
 
-	initialEntry := []domain.MoodEntry{{ID: 1, Mood: 5}}
+	initialEntry := []domain.MoodEntry{
+		{ID: 1, Mood: 5, Tags: []string{"happy", "relaxed"}},
+	}
 
 	mockStorage := &testutil.MockStorage{}
 
@@ -231,10 +240,10 @@ func TestGetEntryByIDReturnsIndependentCopy(t *testing.T) {
 		t.Fatalf("bool value mismatch, expected %t, got %t", true, gotBool)
 	}
 
-	initialEntry[0].Mood = 1
+	gotEntry.Tags[0] = "sad"
 
-	if !reflect.DeepEqual(domain.MoodEntry{ID: 1, Mood: 5}, gotEntry) {
-		t.Errorf("modification of entry data, expected %v, got %v", domain.MoodEntry{ID: 1, Mood: 5}, gotEntry)
+	if tracker.entries[0].Tags[0] != "happy" {
+		t.Errorf("modification of tag affected original entry, expected %q, got %q", "happy", tracker.entries[0].Tags[0])
 	}
 }
 
