@@ -127,3 +127,7 @@ func (server *HTTPServer) getEntries(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 }
+
+func (server *HTTPServer) getEntryByID(w http.ResponseWriter, r *http.Request) {
+
+}
