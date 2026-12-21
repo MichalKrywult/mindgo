@@ -304,6 +304,38 @@ func TestGetEntryByID(t *testing.T) {
 			expectedReceivedID: 42,
 			expectedCalls:      1,
 		},
+		{
+			name:               "entry not found",
+			pathID:             "99",
+			entryFound:         false,
+			expectedCode:       http.StatusNotFound,
+			expectedReceivedID: 99,
+			expectedCalls:      1,
+		},
+		{
+			name:               "invalid entry ID - non-numeric",
+			pathID:             "abc",
+			entryFound:         false,
+			expectedCode:       http.StatusBadRequest,
+			expectedReceivedID: 0,
+			expectedCalls:      0,
+		},
+		{
+			name:               "invalid entry ID - negative",
+			pathID:             "-1",
+			entryFound:         false,
+			expectedCode:       http.StatusBadRequest,
+			expectedReceivedID: 0,
+			expectedCalls:      0,
+		},
+		{
+			name:               "invalid entry ID - zero",
+			pathID:             "0",
+			entryFound:         false,
+			expectedCode:       http.StatusBadRequest,
+			expectedReceivedID: 0,
+			expectedCalls:      0,
+		},
 	}
 
 	for _, tt := range tests {
