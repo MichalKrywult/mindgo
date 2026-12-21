@@ -16,6 +16,19 @@ import (
 type mockProvider struct {
 	entries []domain.MoodEntry
 	addErr  error
+
+	entryToReturn domain.MoodEntry
+	entryFound    bool
+	receivedID    int
+	calls         int
+}
+
+func (m *mockProvider) GetEntryByID(id int) (domain.MoodEntry, bool) {
+
+	m.receivedID = id
+	m.calls++
+
+	return m.entryToReturn, m.entryFound
 }
 
 func (m mockProvider) GetEntries() []domain.MoodEntry {
@@ -71,6 +84,19 @@ func TestRouting(t *testing.T) {
 			method:       http.MethodPost,
 			expectedCode: http.StatusCreated,
 			body:         `{"mood":5}`,
+		},
+		{
+			name:         "get entry path, get method",
+			url:          "/api/entries",
+			method:       http.MethodGet,
+			expectedCode: http.StatusOK,
+			body:         `{"id":1}`,
+		}, {
+			name:         "get entry path, wrong put method",
+			url:          "/api/entries",
+			method:       http.MethodPut,
+			expectedCode: http.StatusMethodNotAllowed,
+			body:         `{"id":1}`,
 		},
 	}
 
@@ -172,6 +198,7 @@ func TestGetEntries(t *testing.T) {
 		})
 	}
 }
+
 func TestCreateEntry(t *testing.T) {
 	date, err := time.Parse("2006-01-02 15:04", "2026-11-27 14:30")
 	if err != nil {
@@ -260,6 +287,112 @@ func TestCreateEntry(t *testing.T) {
 
 				if !reflect.DeepEqual(response, tt.expectedEntries[0]) {
 					t.Errorf("expected response %+v, got %+v", tt.expectedEntries[0], response)
+				}
+			}
+		})
+	}
+}
+
+func TestGetEntryByID(t *testing.T) {
+	tests := []struct {
+		name   string
+		pathID string
+
+		entryToReturn domain.MoodEntry
+		entryFound    bool
+
+		expectedCode  int
+		expectedEntry domain.MoodEntry
+
+		expectedReceivedID int
+		expectedCalls      int
+	}{
+		{
+			name:               "successful entry retrieval",
+			pathID:             "42",
+			entryToReturn:      domain.MoodEntry{ID: 42, Mood: 5},
+			entryFound:         true,
+			expectedCode:       http.StatusOK,
+			expectedEntry:      domain.MoodEntry{ID: 42, Mood: 5},
+			expectedReceivedID: 42,
+			expectedCalls:      1,
+		},
+		{
+			name:               "entry not found",
+			pathID:             "99",
+			entryFound:         false,
+			expectedCode:       http.StatusNotFound,
+			expectedReceivedID: 99,
+			expectedCalls:      1,
+		},
+		{
+			name:               "invalid entry ID - non-numeric",
+			pathID:             "abc",
+			entryFound:         false,
+			expectedCode:       http.StatusBadRequest,
+			expectedReceivedID: 0,
+			expectedCalls:      0,
+		},
+		{
+			name:               "invalid entry ID - negative",
+			pathID:             "-1",
+			entryFound:         false,
+			expectedCode:       http.StatusBadRequest,
+			expectedReceivedID: 0,
+			expectedCalls:      0,
+		},
+		{
+			name:               "invalid entry ID - zero",
+			pathID:             "0",
+			entryFound:         false,
+			expectedCode:       http.StatusBadRequest,
+			expectedReceivedID: 0,
+			expectedCalls:      0,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+
+			provider := &mockProvider{entryToReturn: tt.entryToReturn, entryFound: tt.entryFound}
+
+			server := NewHTTPServer(provider)
+
+			req := httptest.NewRequest(http.MethodGet, "/api/entries/"+tt.pathID, nil)
+
+			req.SetPathValue("id", tt.pathID)
+
+			rec := httptest.NewRecorder()
+			server.getEntryByID(rec, req)
+
+			if rec.Code != tt.expectedCode {
+				t.Errorf("expected status %v, got %v", tt.expectedCode, rec.Code)
+			}
+
+			if tt.expectedCode == http.StatusOK {
+
+				if rec.Header().Get("Content-Type") != "application/json; charset=utf-8" {
+					t.Errorf("expected %v, got %v", "application/json; charset=utf-8", rec.Header().Get("Content-Type"))
+				}
+
+				var entry domain.MoodEntry
+				err := json.NewDecoder(rec.Body).Decode(&entry)
+				if err != nil {
+					t.Fatalf("failed to decode response: %v", err)
+				}
+
+				if !reflect.DeepEqual(entry, tt.expectedEntry) {
+					t.Errorf("expected %v, got %v", tt.expectedEntry, entry)
+				}
+
+				if provider.receivedID != tt.expectedReceivedID {
+					t.Errorf("expected received ID %v, got %v",
+						tt.expectedReceivedID, provider.receivedID)
+				}
+
+				if provider.calls != tt.expectedCalls {
+					t.Errorf("expected %v calls, got %v",
+						tt.expectedCalls, provider.calls)
 				}
 			}
 		})

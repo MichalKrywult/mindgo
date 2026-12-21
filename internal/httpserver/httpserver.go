@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/MichalKrywult/mindgo/internal/domain"
@@ -17,6 +18,7 @@ type HTTPServer struct {
 type entryProvider interface {
 	GetEntries() []domain.MoodEntry
 	AddEntry(domain.MoodEntry) (domain.MoodEntry, error)
+	GetEntryByID(id int) (domain.MoodEntry, bool)
 }
 
 func NewHTTPServer(provider entryProvider) *HTTPServer {
@@ -35,15 +37,9 @@ func (server *HTTPServer) routes() *http.ServeMux {
 	mux.HandleFunc("GET /{$}", server.greetUser)
 	mux.HandleFunc("GET /api/entries", server.getEntries)
 	mux.HandleFunc("POST /api/entries", server.createEntry)
+	mux.HandleFunc("GET /api/entries/{id}", server.getEntryByID)
 
 	return mux
-}
-
-type createEntryRequest struct {
-	Mood *int     `json:"mood"` // pointer so it can be compared to nil
-	Note string   `json:"note"`
-	Tags []string `json:"tags"`
-	Date string   `json:"date"`
 }
 
 func (server *HTTPServer) greetUser(w http.ResponseWriter, r *http.Request) {
@@ -51,6 +47,13 @@ func (server *HTTPServer) greetUser(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 
 	fmt.Fprintln(w, "Hello from Mindgo!")
+}
+
+type createEntryRequest struct {
+	Mood *int     `json:"mood"` // pointer so it can be compared to nil
+	Note string   `json:"note"`
+	Tags []string `json:"tags"`
+	Date string   `json:"date"`
 }
 
 func (server *HTTPServer) createEntry(w http.ResponseWriter, r *http.Request) {
@@ -100,7 +103,7 @@ func (server *HTTPServer) createEntry(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	jsonData, err := json.Marshal(createdEntry) //preprare the data before sending the,
+	jsonData, err := json.Marshal(createdEntry) //preprare the data before sending
 	if err != nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
@@ -120,9 +123,44 @@ func (server *HTTPServer) getEntries(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 
 	entries := server.provider.GetEntries()
-	err := json.NewEncoder(w).Encode(entries) // encode to json, NewEncoder implements RepsonseWriter
+	err := json.NewEncoder(w).Encode(entries)
 	if err != nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
+	}
+}
+
+func (server *HTTPServer) getEntryByID(w http.ResponseWriter, r *http.Request) {
+	idStr := r.PathValue("id")
+
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		http.Error(w, "invalid entry ID", http.StatusBadRequest)
+		return
+	}
+
+	if id < 1 {
+		http.Error(w, "entry ID is invalid", http.StatusBadRequest)
+		return
+	}
+
+	entry, found := server.provider.GetEntryByID(id)
+	if !found {
+		http.Error(w, "entry not found", http.StatusNotFound)
+		return
+	}
+
+	jsonData, err := json.Marshal(entry) //preprare the data before sending
+	if err != nil {
+		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+
+	_, err = w.Write(jsonData)
+	if err != nil {
+		return // the data wasnt returned correctly - unlucky. the header was already sent.
 	}
 }

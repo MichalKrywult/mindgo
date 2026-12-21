@@ -119,6 +119,134 @@ func TestAddEntryStorageError(t *testing.T) {
 	}
 }
 
+func TestGetEntryByID(t *testing.T) {
+	tests := []struct {
+		name           string
+		initialEntries []domain.MoodEntry
+		searchedID     int
+		expectedEntry  domain.MoodEntry
+		expectedBool   bool
+	}{
+		{
+			name:           "empty tracker",
+			initialEntries: []domain.MoodEntry{},
+			searchedID:     1,
+			expectedEntry:  domain.MoodEntry{},
+			expectedBool:   false,
+		},
+		{
+			name: "find first entry",
+			initialEntries: []domain.MoodEntry{
+				{ID: 1, Mood: 5, Tags: []string{}},
+				{ID: 3, Mood: 3, Tags: []string{}},
+				{ID: 5, Mood: 4, Tags: []string{}},
+			},
+			searchedID:    1,
+			expectedEntry: domain.MoodEntry{ID: 1, Mood: 5, Tags: []string{}},
+			expectedBool:  true,
+		},
+		{
+			name: "find middle entry",
+			initialEntries: []domain.MoodEntry{
+				{ID: 1, Mood: 5, Tags: []string{}},
+				{ID: 3, Mood: 3, Tags: []string{}},
+				{ID: 5, Mood: 4, Tags: []string{}},
+			},
+			searchedID:    3,
+			expectedEntry: domain.MoodEntry{ID: 3, Mood: 3, Tags: []string{}},
+			expectedBool:  true,
+		},
+		{
+			name: "find last entry",
+			initialEntries: []domain.MoodEntry{
+				{ID: 1, Mood: 5, Tags: []string{}},
+				{ID: 3, Mood: 3, Tags: []string{}},
+				{ID: 5, Mood: 4, Tags: []string{}},
+			},
+			searchedID:    5,
+			expectedEntry: domain.MoodEntry{ID: 5, Mood: 4, Tags: []string{}},
+			expectedBool:  true,
+		},
+		{
+			name: "false for missing ID between existing entries",
+			initialEntries: []domain.MoodEntry{
+				{ID: 1, Mood: 5, Tags: []string{}},
+				{ID: 3, Mood: 3, Tags: []string{}},
+				{ID: 5, Mood: 4, Tags: []string{}},
+			},
+			searchedID:    2,
+			expectedEntry: domain.MoodEntry{},
+			expectedBool:  false,
+		},
+		{
+			name: "return false for non-existent ID",
+			initialEntries: []domain.MoodEntry{
+				{ID: 1, Mood: 5, Tags: []string{}},
+				{ID: 3, Mood: 3, Tags: []string{}},
+				{ID: 5, Mood: 4, Tags: []string{}},
+			},
+			searchedID:    99,
+			expectedEntry: domain.MoodEntry{},
+			expectedBool:  false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockStorage := &testutil.MockStorage{}
+
+			err := mockStorage.Save(tt.initialEntries)
+			if err != nil {
+				t.Fatalf("failed to save initial entries: %v", err)
+			}
+
+			tracker, err := NewMoodTracker(mockStorage)
+			if err != nil {
+				t.Fatalf("failed to create tracker: %v", err)
+			}
+
+			gotEntry, gotBool := tracker.GetEntryByID(tt.searchedID)
+			if gotBool != tt.expectedBool {
+				t.Fatalf("bool value mismatch, expected %t, got %t", tt.expectedBool, gotBool)
+			}
+
+			if !reflect.DeepEqual(tt.expectedEntry, gotEntry) {
+				t.Errorf("received wrong entry, expected %v, got %v", tt.expectedEntry, gotEntry)
+			}
+		})
+	}
+}
+
+func TestGetEntryByIDReturnsIndependentCopy(t *testing.T) {
+
+	initialEntry := []domain.MoodEntry{
+		{ID: 1, Mood: 5, Tags: []string{"happy", "relaxed"}},
+	}
+
+	mockStorage := &testutil.MockStorage{}
+
+	err := mockStorage.Save(initialEntry)
+	if err != nil {
+		t.Fatalf("failed to save initial entries: %v", err)
+	}
+
+	tracker, err := NewMoodTracker(mockStorage)
+	if err != nil {
+		t.Fatalf("failed to create tracker: %v", err)
+	}
+
+	gotEntry, gotBool := tracker.GetEntryByID(1)
+	if gotBool != true {
+		t.Fatalf("bool value mismatch, expected %t, got %t", true, gotBool)
+	}
+
+	gotEntry.Tags[0] = "sad"
+
+	if tracker.entries[0].Tags[0] != "happy" {
+		t.Errorf("modification of tag affected original entry, expected %q, got %q", "happy", tracker.entries[0].Tags[0])
+	}
+}
+
 func TestGetEntries(t *testing.T) {
 	tracker, err := NewMoodTracker(&testutil.MockStorage{})
 	if err != nil {
