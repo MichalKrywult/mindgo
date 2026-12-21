@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/MichalKrywult/mindgo/internal/domain"
@@ -40,18 +41,18 @@ func (server *HTTPServer) routes() *http.ServeMux {
 	return mux
 }
 
-type createEntryRequest struct {
-	Mood *int     `json:"mood"` // pointer so it can be compared to nil
-	Note string   `json:"note"`
-	Tags []string `json:"tags"`
-	Date string   `json:"date"`
-}
-
 func (server *HTTPServer) greetUser(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
 
 	fmt.Fprintln(w, "Hello from Mindgo!")
+}
+
+type createEntryRequest struct {
+	Mood *int     `json:"mood"` // pointer so it can be compared to nil
+	Note string   `json:"note"`
+	Tags []string `json:"tags"`
+	Date string   `json:"date"`
 }
 
 func (server *HTTPServer) createEntry(w http.ResponseWriter, r *http.Request) {
@@ -121,7 +122,7 @@ func (server *HTTPServer) getEntries(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 
 	entries := server.provider.GetEntries()
-	err := json.NewEncoder(w).Encode(entries) // encode to json, NewEncoder implements RepsonseWriter
+	err := json.NewEncoder(w).Encode(entries)
 	if err != nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
@@ -129,5 +130,30 @@ func (server *HTTPServer) getEntries(w http.ResponseWriter, r *http.Request) {
 }
 
 func (server *HTTPServer) getEntryByID(w http.ResponseWriter, r *http.Request) {
+	idStr := r.PathValue("id")
 
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		http.Error(w, "invalid entry ID", http.StatusBadRequest)
+		return
+	}
+
+	if id < 1 {
+		http.Error(w, "entry ID is invalid", http.StatusBadRequest)
+		return
+	}
+
+	entry, found := server.provider.GetEntryByID(id)
+	if !found {
+		http.Error(w, "entry not found", http.StatusNotFound)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+
+	if err := json.NewEncoder(w).Encode(entry); err != nil {
+		// Response may already have been partially written
+		return
+	}
 }

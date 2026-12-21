@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -284,7 +283,7 @@ func TestCreateEntry(t *testing.T) {
 func TestGetEntryByID(t *testing.T) {
 	tests := []struct {
 		name   string
-		pathID int
+		pathID string
 
 		entryToReturn domain.MoodEntry
 		entryFound    bool
@@ -297,7 +296,7 @@ func TestGetEntryByID(t *testing.T) {
 	}{
 		{
 			name:               "successful entry retrieval",
-			pathID:             42,
+			pathID:             "42",
 			entryToReturn:      domain.MoodEntry{ID: 42, Mood: 5},
 			entryFound:         true,
 			expectedCode:       http.StatusOK,
@@ -313,11 +312,10 @@ func TestGetEntryByID(t *testing.T) {
 			provider := &mockProvider{entryToReturn: tt.entryToReturn, entryFound: tt.entryFound}
 
 			server := NewHTTPServer(provider)
-			pathID := strconv.Itoa(tt.pathID)
 
-			req := httptest.NewRequest(http.MethodGet, "/entries/"+pathID, nil)
+			req := httptest.NewRequest(http.MethodGet, "/api/entries/"+tt.pathID, nil)
 
-			req.SetPathValue("id", pathID)
+			req.SetPathValue("id", tt.pathID)
 
 			rec := httptest.NewRecorder()
 			server.getEntryByID(rec, req)
@@ -326,28 +324,31 @@ func TestGetEntryByID(t *testing.T) {
 				t.Errorf("expected status %v, got %v", tt.expectedCode, rec.Code)
 			}
 
-			if rec.Header().Get("Content-Type") != "application/json; charset=utf-8" {
-				t.Errorf("expected %v, got %v", "application/json; charset=utf-8", rec.Header().Get("Content-Type"))
-			}
+			if tt.expectedCode == http.StatusOK {
 
-			var entry domain.MoodEntry
-			err := json.NewDecoder(rec.Body).Decode(&entry)
-			if err != nil {
-				t.Fatalf("failed to decode response: %v", err)
-			}
+				if rec.Header().Get("Content-Type") != "application/json; charset=utf-8" {
+					t.Errorf("expected %v, got %v", "application/json; charset=utf-8", rec.Header().Get("Content-Type"))
+				}
 
-			if !reflect.DeepEqual(entry, tt.expectedEntry) {
-				t.Errorf("expected %v, got %v", tt.expectedEntry, entry)
-			}
+				var entry domain.MoodEntry
+				err := json.NewDecoder(rec.Body).Decode(&entry)
+				if err != nil {
+					t.Fatalf("failed to decode response: %v", err)
+				}
 
-			if provider.receivedID != tt.expectedReceivedID {
-				t.Errorf("expected received ID %v, got %v",
-					tt.expectedReceivedID, provider.receivedID)
-			}
+				if !reflect.DeepEqual(entry, tt.expectedEntry) {
+					t.Errorf("expected %v, got %v", tt.expectedEntry, entry)
+				}
 
-			if provider.calls != tt.expectedCalls {
-				t.Errorf("expected %v calls, got %v",
-					tt.expectedCalls, provider.calls)
+				if provider.receivedID != tt.expectedReceivedID {
+					t.Errorf("expected received ID %v, got %v",
+						tt.expectedReceivedID, provider.receivedID)
+				}
+
+				if provider.calls != tt.expectedCalls {
+					t.Errorf("expected %v calls, got %v",
+						tt.expectedCalls, provider.calls)
+				}
 			}
 		})
 	}
