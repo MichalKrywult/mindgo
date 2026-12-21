@@ -37,6 +37,7 @@ func (server *HTTPServer) routes() *http.ServeMux {
 	mux.HandleFunc("GET /{$}", server.greetUser)
 	mux.HandleFunc("GET /api/entries", server.getEntries)
 	mux.HandleFunc("POST /api/entries", server.createEntry)
+	mux.HandleFunc("GET /api/entries/{id}", server.getEntryByID)
 
 	return mux
 }

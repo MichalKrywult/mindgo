@@ -85,6 +85,19 @@ func TestRouting(t *testing.T) {
 			expectedCode: http.StatusCreated,
 			body:         `{"mood":5}`,
 		},
+		{
+			name:         "get entry path, get method",
+			url:          "/api/entries",
+			method:       http.MethodGet,
+			expectedCode: http.StatusOK,
+			body:         `{"id":1}`,
+		}, {
+			name:         "get entry path, wrong put method",
+			url:          "/api/entries",
+			method:       http.MethodPut,
+			expectedCode: http.StatusMethodNotAllowed,
+			body:         `{"id":1}`,
+		},
 	}
 
 	for _, tt := range tests {
