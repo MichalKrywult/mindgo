@@ -1,7 +1,6 @@
 package tracker
 
 import (
-	"errors"
 	"fmt"
 	"sync"
 
@@ -76,7 +75,7 @@ func (tracker *MoodTracker) findIndexByID(ID int) (int, error) {
 		}
 	}
 
-	return 0, errors.New("invalid ID")
+	return 0, domain.ErrEntryNotFound
 }
 
 func (tracker *MoodTracker) GetEntries() []domain.MoodEntry {

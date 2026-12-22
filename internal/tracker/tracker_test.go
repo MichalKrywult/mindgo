@@ -375,8 +375,8 @@ func TestEditEntryByID(t *testing.T) {
 			err = tracker.EditEntryByID(tt.ID, tt.entry)
 
 			if tt.expectedError {
-				if err == nil {
-					t.Fatal("expected an error, got nil")
+				if !errors.Is(err, domain.ErrEntryNotFound) {
+					t.Errorf("expected ErrEntryNotFound, got %v", err)
 				}
 			} else {
 				if err != nil {
@@ -542,8 +542,8 @@ func TestRemoveEntryByID(t *testing.T) {
 			err = tracker.RemoveEntryByID(tt.ID)
 
 			if tt.expectedError {
-				if err == nil {
-					t.Fatal("expected an error, got nil")
+				if !errors.Is(err, domain.ErrEntryNotFound) {
+					t.Errorf("expected ErrEntryNotFound, got %v", err)
 				}
 			} else {
 				if err != nil {
