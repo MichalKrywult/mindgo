@@ -58,7 +58,11 @@ func (m *mockProvider) AddEntry(addEntry domain.MoodEntry) (domain.MoodEntry, er
 
 func (m *mockProvider) EditEntryByID(id int, newEntry domain.MoodEntry) error {
 
-	return nil
+	m.editByIDcalls++
+	m.editReceivedID = id
+	m.editReceivedEntry = newEntry
+
+	return m.editErr
 }
 
 func TestRouting(t *testing.T) {
