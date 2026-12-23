@@ -14,19 +14,29 @@ import (
 )
 
 type mockProvider struct {
+	// get entries method
 	entries []domain.MoodEntry
-	addErr  error
 
-	entryToReturn domain.MoodEntry
-	entryFound    bool
-	receivedID    int
-	calls         int
+	//add entry method
+	addErr error
+
+	// get entry by id method
+	entryToReturn     domain.MoodEntry
+	entryFound        bool
+	receivedID        int
+	getEntryByIDcalls int
+
+	// edit entry by id method
+	editErr           error
+	editReceivedID    int
+	editReceivedEntry domain.MoodEntry
+	editByIDcalls     int
 }
 
 func (m *mockProvider) GetEntryByID(id int) (domain.MoodEntry, bool) {
 
 	m.receivedID = id
-	m.calls++
+	m.getEntryByIDcalls++
 
 	return m.entryToReturn, m.entryFound
 }
@@ -44,6 +54,11 @@ func (m *mockProvider) AddEntry(addEntry domain.MoodEntry) (domain.MoodEntry, er
 	m.entries = append(m.entries, addEntry)
 
 	return addEntry, nil
+}
+
+func (m *mockProvider) EditEntryByID(id int, newEntry domain.MoodEntry) error {
+
+	return nil
 }
 
 func TestRouting(t *testing.T) {
@@ -390,9 +405,9 @@ func TestGetEntryByID(t *testing.T) {
 						tt.expectedReceivedID, provider.receivedID)
 				}
 
-				if provider.calls != tt.expectedCalls {
+				if provider.getEntryByIDcalls != tt.expectedCalls {
 					t.Errorf("expected %v calls, got %v",
-						tt.expectedCalls, provider.calls)
+						tt.expectedCalls, provider.getEntryByIDcalls)
 				}
 			}
 		})

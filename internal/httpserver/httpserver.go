@@ -19,6 +19,7 @@ type entryProvider interface {
 	GetEntries() []domain.MoodEntry
 	AddEntry(domain.MoodEntry) (domain.MoodEntry, error)
 	GetEntryByID(id int) (domain.MoodEntry, bool)
+	EditEntryByID(id int, newEntry domain.MoodEntry) error
 }
 
 func NewHTTPServer(provider entryProvider) *HTTPServer {
